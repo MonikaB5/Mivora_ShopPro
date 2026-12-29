@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notifications & Support | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main class="section">
+    <div class="split">
+      <div class="panel">
+        <div class="section-head">
+          <div><p class="eyebrow">NOTIFICATION CENTER</p><h3>Your Alerts</h3></div>
+          <button class="secondary-btn btn-sm" onclick="markAllRead()">Mark All Read</button>
+        </div>
+        <div id="notifList"><p class="muted">Loading notifications…</p></div>
+      </div>
+      <div class="panel">
+        <p class="eyebrow">CUSTOMER SUPPORT</p>
+        <h3>Raise a Support Ticket / Complaint</h3>
+        <form id="ticketForm">
+          <label>Category<select name="category"><option value="ORDER">Order Issue</option><option value="PAYMENT">Payment Issue</option><option value="RETURN">Return / Refund</option><option value="SELLER">Seller Complaint</option><option value="GENERAL">General</option></select></label>
+          <label>Order ID (optional)<input name="orderId" type="number" min="1"></label>
+          <label>Subject<input name="subject" required maxlength="200"></label>
+          <label>Message<textarea name="message" required maxlength="2000"></textarea></label>
+          <button class="primary-btn full">Submit Ticket</button>
+        </form>
+        <p id="ticketMsg" class="message"></p>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px">
+      <h3>My Support Tickets</h3>
+      <div id="myTickets"><p class="muted">Loading tickets…</p></div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script>
+    document.getElementById('siteHeader').innerHTML = MV.customerHeader('support');
+    document.getElementById('siteFooter').innerHTML = MV.footer();
+
+    async function load() {
+      try {
+        const [notifs, tickets] = await Promise.all([MV.req('/notifications'), MV.req('/support/my-tickets')]);
+        document.getElementById('notifList').innerHTML = notifs.length ? notifs.map(n => `
+          <div style="border:1px solid var(--line);border-left:4px solid ${n.isRead?'var(--line)':'var(--gold)'};border-radius:10px;padding:12px;margin-bottom:10px;background:${n.isRead?'#fff':'var(--gold-soft)'}">
+            <div style="display:flex;justify-content:space-between;gap:8px">
+              <strong>${MV.esc(n.title)}</strong>
+              ${n.isRead ? '' : `<button class="text-btn btn-sm" onclick="markOne(${n.id})">Mark Read</button>`}
+            </div>
+            <div class="muted">${MV.esc(n.message)}</div>
+            <small class="muted">${new Date(n.createdAt).toLocaleString()}</small>
+          </div>`).join('') : '<p class="muted">No notifications yet.</p>';
+
+        document.getElementById('myTickets').innerHTML = tickets.length ? MV.table(
+          ['Ticket', 'Category', 'Subject', 'Status', 'Admin Response'],
+          tickets.map(t => [MV.esc(t.ticketNumber), MV.esc(t.category), MV.esc(t.subject), MV.badge(t.status), MV.esc(t.adminResponse || 'Awaiting response')]))
+          : '<p class="muted">No support tickets submitted yet.</p>';
+      } catch (e) {
+        if (e.status === 401) location.assign('/customer.html');
+        else MV.toast(e.message);
+      }
+      MV.refreshHeaderCounts();
+    }
+    async function markOne(id) { await MV.req(`/notifications/${id}/read`, { method: 'POST' }); load(); }
+    async function markAllRead() { await MV.req('/notifications/read-all', { method: 'POST' }); load(); }
+    document.getElementById('ticketForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        const res = await MV.req('/support/tickets', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        MV.setMsg('ticketMsg', `Ticket ${res.ticketNumber} submitted!`);
+        e.target.reset(); load();
+      } catch (err) { MV.setMsg('ticketMsg', err.message, true); }
+    });
+    load();
+  </script>
+</body>
+</html>

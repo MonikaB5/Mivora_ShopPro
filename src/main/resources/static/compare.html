@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare Products | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main class="section">
+    <div class="section-head">
+      <div><p class="eyebrow">SIDE-BY-SIDE EVALUATION</p><h2>Product Comparison</h2></div>
+      <div style="display:flex;gap:8px">
+        <button class="secondary-btn btn-sm" onclick="clearCmp()">Clear All</button>
+        <a class="primary-btn btn-sm" href="/customer.html">← Add Products</a>
+      </div>
+    </div>
+    <div id="cmpRoot" class="panel"><p class="muted">Loading comparison…</p></div>
+  </main>
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script>
+    document.getElementById('siteHeader').innerHTML = MV.customerHeader('compare');
+    document.getElementById('siteFooter').innerHTML = MV.footer();
+    function clearCmp() { localStorage.removeItem('mv_compare'); load(); }
+    async function load() {
+      const ids = MV.getCompareIds();
+      if (!ids.length) {
+        document.getElementById('cmpRoot').innerHTML = '<div class="empty-state"><h3>Nothing to compare yet</h3><p>Click the ⇄ Compare button on up to 4 products to view them side-by-side.</p><a class="primary-btn" href="/customer.html">Browse Catalog</a></div>';
+        return;
+      }
+      try {
+        const list = await MV.req('/catalog/compare?ids=' + ids.join(','));
+        const rows = [
+          ['Image', ...list.map(p => `<img src="${MV.esc(p.imageUrl || '/product-placeholder.svg')}" style="width:110px;height:90px;object-fit:cover;border-radius:8px">`)],
+          ['Price', ...list.map(p => `<strong class="price">${MV.money(p.price)}</strong>`)],
+          ['Brand', ...list.map(p => MV.esc(p.brand || '—'))],
+          ['Category', ...list.map(p => MV.esc(p.categoryName || '—'))],
+          ['Rating', ...list.map(p => `★ ${Number(p.ratingAvg || 0).toFixed(1)} (${p.reviewCount || 0})`)],
+          ['Stock', ...list.map(p => p.stock > 0 ? `${p.stock} in stock` : 'Out of stock')],
+          ['Color', ...list.map(p => MV.esc(p.color || '—'))],
+          ['Size', ...list.map(p => MV.esc(p.size || '—'))],
+          ['Material / Fabric', ...list.map(p => MV.esc(p.material || p.fabric || '—'))],
+          ['Seller', ...list.map(p => MV.esc(p.shopName || p.sellerName || '—'))],
+          ['Action', ...list.map(p => `<a class="primary-btn btn-sm" href="/product.html?id=${p.id}">View</a>`)]
+        ];
+        document.getElementById('cmpRoot').innerHTML = MV.table(['Attribute', ...list.map(p => p.name)], rows);
+      } catch (e) { MV.toast(e.message); }
+      MV.refreshHeaderCounts();
+    }
+    load();
+  </script>
+</body>
+</html>

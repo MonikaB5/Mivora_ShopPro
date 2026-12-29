@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer Portal | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-portal="CUSTOMER">
+  <header class="amz-header">
+    <div class="amz-nav-main">
+      <a class="amz-logo" href="/"><span class="brand-mark">M</span><span>Mivora<span>Shop</span></span></a>
+      <a class="amz-deliver" href="#profile"><small>Deliver to</small><strong>India · Express</strong></a>
+      <form class="amz-search" onsubmit="return MV.submitHeaderSearch(event)">
+        <select id="hdrCatSelect" aria-label="Category"><option value="">All</option></select>
+        <input id="hdrSearchInput" type="search" placeholder="Search sarees, sneakers, watches, headphones…">
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+      <div class="amz-links">
+        <button type="button" class="theme-toggle" onclick="MV.toggleTheme()" aria-label="Toggle color theme">☾ Dark</button>
+        <a class="amz-link" href="#profile"><small>Hello, Customer</small><strong>Account &amp; Lists</strong></a>
+        <a class="amz-link" href="/orders.html"><small>Returns</small><strong>&amp; Orders</strong></a>
+        <a class="amz-link" href="/wishlist.html"><small>Saved</small><strong>Wishlist</strong></a>
+        <a class="amz-cart-link" href="/checkout.html" onclick="return MV.openCartDrawer(event)">Cart <span id="cartCount" class="amz-cart-count">0</span></a>
+        <button id="logoutButton" class="amz-link hidden" type="button"><small>Session</small><strong>Logout</strong></button>
+      </div>
+    </div>
+    <nav class="amz-nav-sub" aria-label="Customer navigation">
+      <a href="#products" class="active">All Products</a>
+      <a href="/customer.html?discounted=true">Today's Deals</a>
+      <a href="/customer.html?q=Saree">Sarees</a>
+      <a href="/customer.html?q=Shoes">Shoes</a>
+      <a href="/customer.html?q=Shirt">Clothing</a>
+      <a href="/customer.html?q=Bag">Accessories</a>
+      <a href="/customer.html?q=Headphones">Electronics</a>
+      <a href="/compare.html">Compare (<span id="compareCount">0</span>)</a>
+      <a href="/support.html">Alerts (<span id="notifCount">0</span>)</a>
+      <a href="/seller.html">Sell on MivoraShop</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="customerAuth" class="portal-auth split">
+      <div>
+        <p class="eyebrow">CUSTOMER ACCOUNT</p>
+        <h1 style="font-size:44px;color:var(--emerald);margin:8px 0 14px">Shop at your own pace.</h1>
+        <p class="muted" style="font-size:15px">Sign in to access your persistent wishlist, multi-vendor shopping cart, saved addresses, coupon offers, and verified order tracking.</p>
+        <div class="callout" style="margin-top:24px">
+          <strong>Separate & Secure Access:</strong> Customers have dedicated shopping and order tools. Looking to sell? <a href="/seller.html" style="color:var(--emerald);font-weight:700">Open Seller Studio →</a>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="tabs">
+          <button type="button" class="active" data-auth-tab="login">Login</button>
+          <button type="button" data-auth-tab="register">Register</button>
+        </div>
+        <form id="loginForm">
+          <label>Email<input name="email" type="email" required autocomplete="username" placeholder="you@example.com"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+          <button class="primary-btn full" style="margin-top:10px">Login as Customer</button>
+          <div style="text-align:right;margin-top:10px"><a class="text-btn btn-sm" href="/forgot-password.html">Forgot password?</a></div>
+        </form>
+        <form id="registerForm" class="hidden">
+          <div class="form-grid">
+            <label class="wide">Full name<input name="fullName" required maxlength="100"></label>
+            <label>Email<input name="email" type="email" required maxlength="150"></label>
+            <label>Phone<input name="phone" maxlength="20"></label>
+            <label>City<input name="city" maxlength="100"></label>
+            <label>State<input name="state" maxlength="100"></label>
+            <label class="wide">Delivery address<textarea name="deliveryAddress" maxlength="500"></textarea></label>
+            <label class="wide">Password (min 8 chars)<input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+          </div>
+          <input name="role" type="hidden" value="CUSTOMER">
+          <button class="primary-btn full">Create Customer Account</button>
+        </form>
+        <p id="authMessage" class="message" role="status"></p>
+      </div>
+    </section>
+
+    <div id="customerContent" class="hidden">
+      <section class="hero portal-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">WELCOME BACK</p>
+          <h1>Curated luxury,<br><em>all in one place.</em></h1>
+          <p>Explore trending, best-selling, and special offer products from approved sellers across India.</p>
+        </div>
+      </section>
+
+      <section class="section" style="padding-bottom:16px">
+        <div class="eyebrow">BROWSE CATEGORIES</div>
+        <div id="categoryChips" class="category-strip"></div>
+      </section>
+
+      <section id="discoveryTabsSection" class="section" style="padding-top:12px">
+        <div class="tabs" id="discoveryTabs">
+          <button type="button" class="active" data-disc="featured">Featured</button>
+          <button type="button" data-disc="latest">Latest</button>
+          <button type="button" data-disc="trending">Trending</button>
+          <button type="button" data-disc="bestSelling">Best Selling</button>
+          <button type="button" data-disc="discounted">Special Offers</button>
+          <button type="button" data-disc="recommended">Recommended</button>
+        </div>
+        <div id="discoveryGrid" class="product-grid"></div>
+      </section>
+
+      <section id="products" class="section">
+        <div class="section-head">
+          <div><p class="eyebrow">CATALOG SEARCH & FILTER</p><h2>All Products</h2></div>
+          <div id="catalogSummary" class="muted"></div>
+        </div>
+        <form id="productFilterForm" class="filter-form">
+          <label>Search<input name="q" type="search" placeholder="Name, brand, fabric, material…"></label>
+          <label>Category<select name="categoryId" id="categoryFilter"><option value="">All categories</option></select></label>
+          <label>Brand<select name="brand" id="brandFilter"><option value="">All brands</option></select></label>
+          <label>Color<input name="color" type="text" placeholder="e.g. Emerald"></label>
+          <label>Size<input name="size" type="text" placeholder="e.g. M, 9"></label>
+          <label>Max ₹<input name="maxPrice" type="number" min="0" placeholder="Any"></label>
+          <label>Sort<select name="sort">
+            <option value="newest">Newest</option>
+            <option value="price_asc">Price: Low to High</option>
+            <option value="price_desc">Price: High to Low</option>
+            <option value="popular">Popular</option>
+            <option value="rating">Top Rated</option>
+          </select></label>
+          <button class="primary-btn">Filter</button>
+          <button id="clearFilters" class="secondary-btn" type="button">Clear</button>
+        </form>
+        <div id="productList" class="product-grid"><p class="muted">Loading products…</p></div>
+        <div id="catalogPagination" class="pagination"></div>
+      </section>
+
+      <section id="cart" class="section">
+        <div class="section-head">
+          <div><p class="eyebrow">SHOPPING BAG</p><h2>Your Cart</h2></div>
+          <a class="gold-btn" href="/checkout.html">Proceed to Full Checkout →</a>
+        </div>
+        <div id="cartList" class="panel"><p class="muted">Your cart is empty.</p></div>
+        <div class="panel">
+          <h3>Quick Checkout</h3>
+          <form id="checkoutForm" class="form-grid">
+            <label>Recipient name<input name="shippingName" required maxlength="100"></label>
+            <label>Phone<input name="shippingPhone" required maxlength="20"></label>
+            <label class="wide">Delivery address<textarea name="shippingAddress" required maxlength="500"></textarea></label>
+            <label>Payment method<select name="paymentMethod">
+              <option value="DYNAMIC_UPI_QR">Dynamic UPI QR (Recommended)</option>
+              <option value="UPI_QR">Official Merchant QR (Admin verification)</option>
+              <option value="COD">Cash on Delivery</option>
+              <option value="SANDBOX_GATEWAY">Sandbox Online Payment Gateway</option>
+              <option value="SIMULATED_ONLINE">Simulated Online Payment (Legacy Test)</option>
+            </select></label>
+            <label style="display:flex;align-items:flex-end"><button class="primary-btn full">Place Order</button></label>
+          </form>
+          <p id="checkoutMessage" class="message" role="status"></p>
+        </div>
+      </section>
+
+      <section id="orders" class="section">
+        <div class="section-head">
+          <div><p class="eyebrow">RECENT PURCHASES</p><h2>Order History</h2></div>
+          <a class="secondary-btn btn-sm" href="/orders.html">Manage Returns & Invoices →</a>
+        </div>
+        <div id="orderList" class="panel"><p class="muted">No orders yet.</p></div>
+        <div id="orderDetails" class="panel hidden"></div>
+      </section>
+
+      <section id="profile" class="section">
+        <div class="section-head"><div><p class="eyebrow">ACCOUNT & ADDRESSES</p><h2>Profile & Saved Addresses</h2></div></div>
+        <div class="split">
+          <form id="profileForm" class="panel">
+            <h3>Personal Details</h3>
+            <label>Full name<input name="fullName" required maxlength="100"></label>
+            <label>Email<input name="email" type="email" readonly></label>
+            <label>Phone<input name="phone" maxlength="20"></label>
+            <label>City<input name="city" maxlength="100"></label>
+            <label>State<input name="state" maxlength="100"></label>
+            <label>Postal code<input name="postalCode" maxlength="20"></label>
+            <label>Delivery address<textarea name="deliveryAddress" maxlength="500"></textarea></label>
+            <button class="primary-btn">Save Profile</button>
+            <p id="profileMessage" class="message" role="status"></p>
+          </form>
+          <div class="panel">
+            <h3>Saved Delivery Addresses</h3>
+            <div id="savedAddresses"></div>
+            <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+            <h4>Add New Address</h4>
+            <form id="newAddressForm" class="form-grid">
+              <label>Label<input name="label" value="Home"></label>
+              <label>Recipient<input name="recipientName" required></label>
+              <label>Phone<input name="phone" required></label>
+              <label>Postal Code<input name="postalCode" required></label>
+              <label>City<input name="city" required></label>
+              <label>State<input name="state" required></label>
+              <label class="wide">Street Address<textarea name="streetAddress" required></textarea></label>
+              <button class="secondary-btn" type="submit">Add Address</button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div><strong>MivoraShop</strong><div style="font-size:12px;opacity:.8">Shop Smart · Live Better</div></div>
+    <div><a href="/">Home</a><a href="/wishlist.html">Wishlist</a><a href="/orders.html">Orders</a><a href="/support.html">Support</a></div>
+    <span>© 2026 MivoraShop</span>
+  </footer>
+  <dialog id="productDialog"><button type="button" id="closeProductDialog" class="text-btn dialog-close">Close</button><div id="productDetails"></div></dialog>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js" defer></script>
+  <script src="/ai-widget.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script>
+    window._homeSections = {};
+    async function loadDiscovery() {
+      try {
+        const data = await MV.req('/catalog/home-sections');
+        window._homeSections = data;
+        const chips = document.getElementById('categoryChips');
+        if (chips && data.categories) {
+          chips.innerHTML = `<button class="cat-chip active" onclick="filterByCategory('')">All</button>` +
+            data.categories.map(c => `<button class="cat-chip" onclick="filterByCategory('${c.id}')">${MV.esc(c.name)}</button>`).join('');
+        }
+        renderDiscovery('featured');
+      } catch {}
+    }
+    function renderDiscovery(key) {
+      const grid = document.getElementById('discoveryGrid');
+      const items = window._homeSections[key] || [];
+      grid.innerHTML = items.length ? items.map(p => MV.productCard(p, true)).join('') : '<p class="muted">No products in this collection yet.</p>';
+    }
+    function filterByCategory(catId) {
+      const sel = document.getElementById('categoryFilter');
+      if (sel) sel.value = catId;
+      document.getElementById('productFilterForm')?.dispatchEvent(new Event('submit'));
+      document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+    }
+    async function loadAddressesUI() {
+      try {
+        const list = await MV.req('/customer/addresses');
+        const el = document.getElementById('savedAddresses');
+        if (!el) return;
+        el.innerHTML = list.length ? list.map(a => `
+          <div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px;background:${a.isDefault?'var(--emerald-soft)':'#fff'}">
+            <strong>${MV.esc(a.label)}</strong> ${a.isDefault ? '<span class="status status-approved">Default</span>' : ''}
+            <div style="font-size:13px">${MV.esc(a.recipientName)} · ${MV.esc(a.phone)}</div>
+            <div class="muted">${MV.esc(a.streetAddress)}, ${MV.esc(a.city)}, ${MV.esc(a.state)} - ${MV.esc(a.postalCode)}</div>
+            <div style="margin-top:6px">
+              ${a.isDefault ? '' : `<button class="text-btn btn-sm" onclick="setDefAddr(${a.id})">Set Default</button>`}
+              <button class="text-btn btn-sm" style="color:var(--danger)" onclick="delAddr(${a.id})">Delete</button>
+            </div>
+          </div>`).join('') : '<p class="muted">No saved addresses yet.</p>';
+      } catch {}
+    }
+    async function setDefAddr(id) { await MV.req(`/customer/addresses/${id}/default`, { method: 'POST' }); loadAddressesUI(); MV.toast('Default address updated'); }
+    async function delAddr(id) { await MV.req(`/customer/addresses/${id}`, { method: 'DELETE' }); loadAddressesUI(); MV.toast('Address removed'); }
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('discoveryTabs')?.addEventListener('click', e => {
+        const btn = e.target.closest('[data-disc]');
+        if (!btn) return;
+        document.querySelectorAll('[data-disc]').forEach(b => b.classList.toggle('active', b === btn));
+        renderDiscovery(btn.dataset.disc);
+      });
+      document.getElementById('newAddressForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+          await MV.req('/customer/addresses', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+          e.target.reset();
+          MV.toast('Address added');
+          loadAddressesUI();
+        } catch (err) { MV.toast(err.message); }
+      });
+      setTimeout(() => {
+        MV.populateHeaderCategories();
+        const urlP = new URLSearchParams(location.search);
+        const f = document.getElementById('productFilterForm');
+        if (f && (urlP.get('q') || urlP.get('categoryId') || urlP.get('sort') || urlP.get('discounted'))) {
+          if (urlP.get('q')) { f.q.value = urlP.get('q'); const hi = document.getElementById('hdrSearchInput'); if (hi) hi.value = urlP.get('q'); }
+          if (urlP.get('categoryId')) f.categoryId.value = urlP.get('categoryId');
+          if (urlP.get('sort')) f.sort.value = urlP.get('sort');
+          f.dispatchEvent(new Event('submit'));
+          document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' });
+        }
+        loadDiscovery(); loadAddressesUI(); MV.refreshHeaderCounts();
+      }, 400);
+    });
+  </script>
+</body>
+</html>

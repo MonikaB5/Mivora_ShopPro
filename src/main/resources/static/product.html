@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product Details | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main class="section">
+    <p><a class="text-btn" href="/customer.html">← Back to Catalog</a></p>
+    <div id="productDetailRoot" class="panel"><p class="muted">Loading product details…</p></div>
+    <div id="specsReviewsGrid" class="split hidden" style="margin-top:24px">
+      <div class="panel"><h3>Specifications & Policy</h3><div id="specsBox"></div></div>
+      <div class="panel"><h3>Price History</h3><div id="priceHistoryBox"></div></div>
+    </div>
+    <section id="reviewsSection" class="panel hidden" style="margin-top:24px">
+      <div class="section-head"><div><p class="eyebrow">CUSTOMER FEEDBACK &amp; NLP SENTIMENT</p><h3>Ratings &amp; Verified Reviews</h3></div></div>
+      <div id="sentimentBox" style="margin-bottom:16px"></div>
+      <div id="reviewsList"></div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:20px 0">
+      <h4>Write a Review</h4>
+      <form id="reviewForm" class="form-grid">
+        <label>Product Rating<select name="rating"><option value="5">5 ★ — Excellent</option><option value="4">4 ★ — Good</option><option value="3">3 ★ — Average</option><option value="2">2 ★ — Poor</option><option value="1">1 ★ — Bad</option></select></label>
+        <label>Seller Rating<select name="sellerRating"><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option></select></label>
+        <label class="wide">Headline<input name="title" maxlength="180" placeholder="Summarize your experience"></label>
+        <label class="wide">Review<textarea name="comment" required maxlength="2000" placeholder="Share details about quality, fit, and delivery…"></textarea></label>
+        <button class="primary-btn">Submit Review</button>
+      </form>
+      <p id="reviewMsg" class="message"></p>
+    </section>
+    <section id="relatedSection" class="hidden" style="margin-top:32px">
+      <h2 style="color:var(--emerald)">Related Products</h2>
+      <div id="relatedGrid" class="product-grid"></div>
+    </section>
+  </main>
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script src="/ai-widget.js" defer></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const productId = params.get('id');
+    let selectedVariant = null, selectedColor = '', selectedSize = '', currentProduct = null;
+
+    document.getElementById('siteHeader').innerHTML = MV.customerHeader('shop');
+    document.getElementById('siteFooter').innerHTML = MV.footer();
+    MV.refreshHeaderCounts();
+
+    async function load() {
+      if (!productId) { document.getElementById('productDetailRoot').innerHTML = '<p class="muted">Product ID missing.</p>'; return; }
+      try {
+        const data = await MV.req(`/catalog/products/${productId}/full`);
+        const p = currentProduct = data.product;
+        document.title = `${p.name} | MivoraShop`;
+        const imgs = [{ imageUrl: p.imageUrl || '/product-placeholder.svg' }, ...(data.images || [])]
+          .filter((im, idx, arr) => im.imageUrl && arr.findIndex(x => x.imageUrl === im.imageUrl) === idx);
+        const colors = (p.color || '').split(',').map(s => s.trim()).filter(Boolean);
+        const sizes = (p.size || '').split(',').map(s => s.trim()).filter(Boolean);
+        if (colors.length) selectedColor = colors[0];
+        if (sizes.length) selectedSize = sizes[0];
+        const disc = Number(p.discountPercentage || 0);
+        const hasOld = p.originalPrice && Number(p.originalPrice) > Number(p.price);
+
+        document.getElementById('productDetailRoot').innerHTML = `
+          <div class="detail-grid">
+            <div>
+              <img id="mainGalleryImg" class="gallery-main" src="${MV.esc(imgs[0].imageUrl)}" alt="${MV.esc(p.name)}">
+              ${imgs.length > 1 ? `<div class="gallery-thumbs">${imgs.map((im, i) => `<img src="${MV.esc(im.imageUrl)}" class="${i===0?'active':''}" onclick="switchImg(this)">`).join('')}</div>` : ''}
+            </div>
+            <div>
+              <p class="eyebrow">${MV.esc(p.brand || data.category?.name || 'MIVORASHOP')}</p>
+              <h1 style="margin:4px 0 10px;color:var(--emerald);font-size:32px">${MV.esc(p.name)}</h1>
+              <div style="margin-bottom:10px">
+                <span class="rating-pill">★ ${Number(p.ratingAvg || 0).toFixed(1)} (${p.reviewCount || 0} reviews)</span>
+                <span class="muted" style="margin-left:10px">${p.soldCount || 0} sold</span>
+              </div>
+              <div class="price-row">
+                <span id="livePrice" class="price" style="font-size:30px">${MV.money(p.price)}</span>
+                ${hasOld ? `<span class="old-price" style="font-size:16px">${MV.money(p.originalPrice)}</span>` : ''}
+                ${disc > 0 ? `<span class="status status-approved">${disc.toFixed(0)}% OFF</span>` : ''}
+              </div>
+              <p style="margin:14px 0">${MV.esc(p.description || 'Crafted with care by an approved MivoraShop seller.')}</p>
+              <p>${Number(p.stock || 0) > 0 ? `<span class="status status-active">In Stock (${p.stock} available)</span>` : `<span class="status status-out">Out of Stock</span>`}</p>
+
+              ${colors.length ? `<div style="margin:12px 0"><strong style="font-size:12px;text-transform:uppercase">Color</strong><div class="chip-row">${colors.map((c, i) => `<button type="button" class="variant-chip ${i===0?'active':''}" onclick="pickColor(this,'${MV.esc(c)}')">${MV.esc(c)}</button>`).join('')}</div></div>` : ''}
+              ${sizes.length ? `<div style="margin:12px 0"><strong style="font-size:12px;text-transform:uppercase">Size</strong><div class="chip-row">${sizes.map((s, i) => `<button type="button" class="variant-chip ${i===0?'active':''}" onclick="pickSize(this,'${MV.esc(s)}')">${MV.esc(s)}</button>`).join('')}</div></div>` : ''}
+              ${data.variants?.length ? `<div style="margin:12px 0"><strong style="font-size:12px;text-transform:uppercase">Available Variants (SKU)</strong><div class="chip-row">${data.variants.map(v => `<button type="button" class="variant-chip" onclick="pickVariant(this,${v.id},${v.price||p.price},'${MV.esc(v.color||'')}','${MV.esc(v.size||'')}')">${MV.esc([v.color,v.size,v.material].filter(Boolean).join(' / ') || v.sku)} · ${MV.money(v.price||p.price)}</button>`).join('')}</div></div>` : ''}
+
+              <div style="display:flex;gap:12px;align-items:end;margin:18px 0;flex-wrap:wrap">
+                <label style="margin:0;width:96px">Qty<input id="qtyInput" type="number" min="1" max="${Math.max(1, p.stock || 1)}" value="1"></label>
+                <button class="primary-btn" onclick="addCart()" ${Number(p.stock||0)<1?'disabled':''}>Add to Cart</button>
+                <button class="gold-btn" onclick="goBuyNow()" ${Number(p.stock||0)<1?'disabled':''}>Buy Now</button>
+                <button class="secondary-btn" onclick="toggleWish()">${data.inWishlist ? '♥ Saved' : '♡ Wishlist'}</button>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="text-btn btn-sm" onclick="subscribeAlert('PRICE_DROP')">🔔 Price-drop alert</button>
+                ${Number(p.stock||0)<1 ? `<button class="text-btn btn-sm" onclick="subscribeAlert('BACK_IN_STOCK')">🔔 Notify when back in stock</button>` : ''}
+                <button class="text-btn btn-sm" onclick="MV.toggleCompare(${p.id}, this)">⇄ Compare</button>
+              </div>
+              <div class="callout" style="margin-top:18px">
+                <strong>Sold by:</strong> ${MV.esc(data.seller.shopName || data.seller.name)}
+                ${data.seller.city ? ` (${MV.esc(data.seller.city)}, ${MV.esc(data.seller.state || '')})` : ''}
+                · Seller Rating: ★ ${Number(data.seller.ratingAvg || 0).toFixed(1)} · Score: ${data.seller.performanceScore}/100
+                <br><strong>Delivery:</strong> ${MV.esc(p.deliveryInfo || 'Standard delivery 3–5 business days.')}
+                <br><strong>Returns:</strong> ${MV.esc(p.returnPolicy || '7-day easy returns.')}
+              </div>
+            </div>
+          </div>`;
+
+        const specs = [
+          ['Category', data.category?.name], ['Brand', p.brand], ['SKU', p.sku],
+          ['Color', p.color], ['Size', p.size], ['Material', p.material],
+          ['Fit', p.fit], ['Fabric (Sarees)', p.fabric], ['Design', p.design],
+          ['Length', p.productLength], ['Occasion', p.occasion]
+        ].filter(([, v]) => v);
+        document.getElementById('specsBox').innerHTML = specs.length
+          ? `<table class="spec-table">${specs.map(([k, v]) => `<tr><td>${MV.esc(k)}</td><td>${MV.esc(v)}</td></tr>`).join('')}</table>`
+          : '<p class="muted">Standard specifications apply.</p>';
+
+        document.getElementById('priceHistoryBox').innerHTML = data.priceHistory?.length
+          ? MV.table(['Date', 'Old Price', 'New Price', 'Discount'], data.priceHistory.map(h => [
+              new Date(h.changedAt).toLocaleDateString(), h.oldPrice ? MV.money(h.oldPrice) : 'Initial', MV.money(h.newPrice), `${h.discountPercentage || 0}%`
+            ]))
+          : '<p class="muted">Price has remained steady since listing.</p>';
+
+        document.getElementById('specsReviewsGrid').classList.remove('hidden');
+        document.getElementById('reviewsSection').classList.remove('hidden');
+        document.getElementById('reviewsList').innerHTML = data.reviews?.length
+          ? data.reviews.map(r => `
+            <div style="border-bottom:1px solid var(--line);padding:14px 0">
+              <div><strong>${MV.esc(r.customerName)}</strong> · <span class="rating-pill">${'★'.repeat(r.rating)}</span>
+                ${r.verifiedPurchase ? '<span class="status status-approved" style="margin-left:6px">Verified Purchase</span>' : ''}</div>
+              ${r.title ? `<div style="font-weight:700;margin-top:4px">${MV.esc(r.title)}</div>` : ''}
+              <p class="muted" style="margin:4px 0">${MV.esc(r.comment)}</p>
+            </div>`).join('')
+          : '<p class="muted">No reviews yet. Be the first to review this product!</p>';
+
+        if (data.relatedProducts?.length) {
+          document.getElementById('relatedSection').classList.remove('hidden');
+          document.getElementById('relatedGrid').innerHTML = data.relatedProducts.map(rp => MV.productCard(rp, true)).join('');
+        }
+        try {
+          const sent = await MV.req(`/ai/sentiment/product/${productId}`);
+          const tot = Math.max(1, sent.totalReviews || 0);
+          if (sent.totalReviews > 0) {
+            document.getElementById('sentimentBox').innerHTML = `
+              <div class="callout" style="margin:0">
+                <strong>AI Sentiment Index: ${sent.sentimentIndex}/100</strong> ${MV.badge(sent.overallLabel)}
+                <div class="sentiment-bar">
+                  <div class="pos" style="width:${Math.round((sent.positiveCount/tot)*100)}%"></div>
+                  <div class="neu" style="width:${Math.round((sent.neutralCount/tot)*100)}%"></div>
+                  <div class="neg" style="width:${Math.round((sent.negativeCount/tot)*100)}%"></div>
+                </div>
+                <div class="muted" style="font-size:12px">Positive: ${sent.positiveCount} · Neutral: ${sent.neutralCount} · Negative: ${sent.negativeCount}
+                  ${sent.topPros?.length ? ` · <strong>Pros:</strong> ${MV.esc(sent.topPros.join(', '))}` : ''}
+                  ${sent.topCons?.length ? ` · <strong>Cons:</strong> ${MV.esc(sent.topCons.join(', '))}` : ''}
+                </div>
+              </div>`;
+          }
+          const recs = await MV.req(`/ai/recommendations?productId=${productId}&limit=4`);
+          if (recs?.length) {
+            document.getElementById('relatedSection').classList.remove('hidden');
+            document.getElementById('relatedGrid').innerHTML = recs.map(rp => MV.productCard(rp, true)).join('');
+          }
+        } catch {}
+        MV.refreshHeaderCounts();
+      } catch (e) {
+        document.getElementById('productDetailRoot').innerHTML = `<div class="callout danger">${MV.esc(e.message)}</div>`;
+      }
+    }
+
+    function switchImg(el) {
+      document.getElementById('mainGalleryImg').src = el.src;
+      document.querySelectorAll('.gallery-thumbs img').forEach(i => i.classList.remove('active'));
+      el.classList.add('active');
+    }
+    function pickColor(el, c) { selectedColor = c; el.parentElement.querySelectorAll('.variant-chip').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+    function pickSize(el, s) { selectedSize = s; el.parentElement.querySelectorAll('.variant-chip').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+    function pickVariant(el, id, price, c, s) {
+      selectedVariant = id; if (c) selectedColor = c; if (s) selectedSize = s;
+      document.getElementById('livePrice').textContent = MV.money(price);
+      el.parentElement.querySelectorAll('.variant-chip').forEach(b => b.classList.remove('active')); el.classList.add('active');
+    }
+    async function addCart() {
+      const qty = Number(document.getElementById('qtyInput').value || 1);
+      try {
+        await MV.req('/cart/items', { method: 'POST', body: JSON.stringify({ productId: Number(productId), quantity: qty, variantId: selectedVariant, selectedColor, selectedSize }) });
+        MV.toast('Added to cart'); MV.refreshHeaderCounts();
+      } catch (e) { if (e.status === 401) location.assign('/customer.html'); else MV.toast(e.message); }
+    }
+    function goBuyNow() {
+      const qty = Number(document.getElementById('qtyInput').value || 1);
+      const q = new URLSearchParams({ buyNow: productId, qty: String(qty) });
+      if (selectedVariant) q.set('variantId', String(selectedVariant));
+      if (selectedColor) q.set('color', selectedColor);
+      if (selectedSize) q.set('size', selectedSize);
+      location.assign('/checkout.html?' + q.toString());
+    }
+    async function toggleWish() {
+      try { await MV.req(`/wishlist/${productId}`, { method: 'POST' }); MV.toast('Saved to wishlist'); }
+      catch (e) { if (e.status === 401) location.assign('/customer.html'); else MV.toast(e.message); }
+    }
+    async function subscribeAlert(alertType) {
+      const body = { productId: Number(productId), alertType };
+      if (alertType === 'PRICE_DROP' && currentProduct) {
+        const t = prompt('Notify me when price drops to or below (₹):', Math.round(Number(currentProduct.price) * 0.9));
+        if (!t) return;
+        body.targetPrice = Number(t);
+      }
+      try { await MV.req('/customer/alerts', { method: 'POST', body: JSON.stringify(body) }); MV.toast('Alert activated!'); }
+      catch (e) { if (e.status === 401) location.assign('/customer.html'); else MV.toast(e.message); }
+    }
+    document.getElementById('reviewForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      try {
+        const vals = Object.fromEntries(new FormData(e.target));
+        vals.rating = Number(vals.rating); vals.sellerRating = Number(vals.sellerRating);
+        await MV.req(`/products/${productId}/reviews`, { method: 'POST', body: JSON.stringify(vals) });
+        MV.setMsg('reviewMsg', 'Thank you! Your review has been published.');
+        e.target.reset();
+        load();
+      } catch (err) { MV.setMsg('reviewMsg', err.message, true); }
+    });
+    load();
+  </script>
+</body>
+</html>

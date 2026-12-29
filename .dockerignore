@@ -1,0 +1,10 @@
+target/
+bin/
+uploads/
+.git/
+.settings/
+.classpath
+.project
+application-local.properties
+.env
+*.log

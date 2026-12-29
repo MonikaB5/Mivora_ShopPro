@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F5F0E6"/><stop offset="100%" stop-color="#E7DEC9"/></linearGradient></defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="465" rx="150" ry="26" fill="#064E3B" opacity="0.14"/>
+  <rect x="195" y="135" width="210" height="310" rx="14" fill="#064E3B"/>
+  <rect x="208" y="148" width="184" height="284" rx="8" fill="none" stroke="#C6A15B" stroke-width="3"/>
+  <rect x="195" y="135" width="26" height="310" rx="6" fill="#04382A"/>
+  <rect x="330" y="135" width="14" height="330" fill="#C6A15B"/>
+  <polygon points="330,465 337,452 344,465" fill="#F5F0E6"/>
+  <circle cx="305" cy="285" r="34" fill="none" stroke="#C6A15B" stroke-width="2.5"/>
+  <text x="305" y="294" text-anchor="middle" font-family="Georgia, serif" font-size="30" fill="#C6A15B">M</text>
+</svg>

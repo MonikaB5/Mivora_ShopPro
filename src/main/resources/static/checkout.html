@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main class="section">
+    <div class="section-head">
+      <div><p class="eyebrow">SECURE MULTI-VENDOR CHECKOUT</p><h2 id="pageTitle">Review & Place Order</h2></div>
+      <a class="secondary-btn btn-sm" href="/customer.html">← Continue Shopping</a>
+    </div>
+    <div class="checkout-stepper" aria-label="Checkout progress">
+      <div class="step-node done"><div class="step-circle">✓</div>Cart</div>
+      <div class="step-node active"><div class="step-circle">2</div>Shipping</div>
+      <div class="step-node"><div class="step-circle">3</div>Payment</div>
+      <div class="step-node"><div class="step-circle">4</div>Confirmed</div>
+    </div>
+    <div class="split">
+      <div>
+        <div class="panel">
+          <h3>Order Items</h3>
+          <div id="summaryItems"><p class="muted">Loading items…</p></div>
+        </div>
+        <div class="panel">
+          <h3>Saved Addresses</h3>
+          <div id="addrPicker"><p class="muted">Loading addresses…</p></div>
+        </div>
+        <div class="panel">
+          <h3>Shipping Details</h3>
+          <form id="fullCheckoutForm" class="form-grid">
+            <label>Recipient Name<input name="shippingName" required maxlength="100"></label>
+            <label>Phone<input name="shippingPhone" required maxlength="20"></label>
+            <label class="wide">Street Address<textarea name="shippingAddress" required maxlength="500"></textarea></label>
+            <label>City<input name="shippingCity" required maxlength="100"></label>
+            <label>State<input name="shippingState" required maxlength="100"></label>
+            <label>Postal Code<input name="shippingPostalCode" required maxlength="20"></label>
+            <label>Country<input name="shippingCountry" value="India"></label>
+          </form>
+        </div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3>Coupon Code</h3>
+          <div style="display:flex;gap:8px;align-items:end">
+            <label style="flex:1;margin:0">Have a coupon?<input id="couponInput" placeholder="e.g. WELCOME10"></label>
+            <button type="button" class="secondary-btn" onclick="applyCoupon()">Apply</button>
+          </div>
+          <p id="couponMsg" class="message"></p>
+        </div>
+        <div class="panel">
+          <h3>Payment Method</h3>
+          <label><input type="radio" name="payMethod" value="DYNAMIC_UPI_QR" checked style="width:auto;display:inline;margin-right:8px"> <strong>Dynamic UPI QR Payment (Recommended)</strong><div class="muted" style="margin-left:24px">Unique per-order scannable UPI QR with exact amount & authenticated server-side webhook verification.</div></label>
+          <label><input type="radio" name="payMethod" value="UPI_QR" style="width:auto;display:inline;margin-right:8px"> <strong>Official Merchant QR Payment</strong><div class="muted" style="margin-left:24px">Scan the admin-configured merchant QR & submit UTR for manual verification.</div></label>
+          <label><input type="radio" name="payMethod" value="COD" style="width:auto;display:inline;margin-right:8px"> <strong>Cash on Delivery</strong><div class="muted" style="margin-left:24px">Pay in cash upon delivery.</div></label>
+          <label><input type="radio" name="payMethod" value="SANDBOX_GATEWAY" style="width:auto;display:inline;margin-right:8px"> <strong>Online Payment Gateway (Sandbox)</strong><div class="muted" style="margin-left:24px">Cryptographically verified test payment gateway. No real money charged.</div></label>
+          <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+          <div style="font-size:14px;line-height:2">
+            <div style="display:flex;justify-content:space-between"><span>Subtotal</span><strong id="tSubtotal">₹0.00</strong></div>
+            <div style="display:flex;justify-content:space-between;color:var(--success)"><span>Coupon Discount</span><strong id="tDiscount">-₹0.00</strong></div>
+            <div style="display:flex;justify-content:space-between"><span>Delivery Charge</span><strong id="tDelivery">FREE</strong></div>
+            <div style="display:flex;justify-content:space-between;font-size:20px;color:var(--emerald);border-top:2px solid var(--emerald);padding-top:8px;margin-top:8px"><span>Total</span><strong id="tTotal">₹0.00</strong></div>
+          </div>
+          <button id="placeBtn" class="gold-btn full" style="margin-top:18px" onclick="placeOrder()">Place Order Securely</button>
+          <p id="orderMsg" class="message"></p>
+        </div>
+      </div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const buyNowId = q.get('buyNow');
+    const buyQty = Number(q.get('qty') || 1);
+    const buyVariant = q.get('variantId') ? Number(q.get('variantId')) : null;
+    const buyColor = q.get('color') || null;
+    const buySize = q.get('size') || null;
+    let subtotal = 0, discount = 0, appliedCoupon = '', payConfig = { freeDeliveryThreshold: 999, deliveryCharge: 49 };
+    const idempKey = 'IDEMP-' + crypto.randomUUID();
+
+    document.getElementById('siteHeader').innerHTML = MV.customerHeader('checkout');
+    document.getElementById('siteFooter').innerHTML = MV.footer();
+
+    function recalc() {
+      const after = Math.max(0, subtotal - discount);
+      const del = after === 0 ? 0 : (after >= Number(payConfig.freeDeliveryThreshold) ? 0 : Number(payConfig.deliveryCharge));
+      document.getElementById('tSubtotal').textContent = MV.money(subtotal);
+      document.getElementById('tDiscount').textContent = '-' + MV.money(discount);
+      document.getElementById('tDelivery').textContent = del === 0 ? 'FREE' : MV.money(del);
+      document.getElementById('tTotal').textContent = MV.money(after + del);
+    }
+
+    async function load() {
+      try {
+        await MV.req('/auth/me');
+        payConfig = await MV.req('/catalog/payment-config');
+        if (buyNowId) {
+          document.getElementById('pageTitle').textContent = 'Buy Now Checkout';
+          const p = await MV.req(`/products/${buyNowId}`);
+          subtotal = Number(p.price) * buyQty;
+          document.getElementById('summaryItems').innerHTML = `
+            <div style="display:flex;gap:14px;align-items:center">
+              <img src="${MV.esc(p.imageUrl || '/product-placeholder.svg')}" style="width:74px;height:74px;object-fit:cover;border-radius:10px">
+              <div style="flex:1">
+                <strong>${MV.esc(p.name)}</strong>
+                <div class="muted">${[buyColor, buySize].filter(Boolean).join(' · ') || 'Standard'} · Qty: ${buyQty} · Seller: ${MV.esc(p.shopName || p.sellerName)}</div>
+              </div>
+              <strong>${MV.money(subtotal)}</strong>
+            </div>`;
+        } else {
+          const items = await MV.req('/cart');
+          if (!items.length) {
+            document.getElementById('summaryItems').innerHTML = '<div class="empty-state"><p>Your cart is empty.</p><a class="primary-btn btn-sm" href="/customer.html">Browse Products</a></div>';
+            document.getElementById('placeBtn').disabled = true;
+            return;
+          }
+          subtotal = items.reduce((s, i) => s + Number(i.lineTotal || 0), 0);
+          document.getElementById('summaryItems').innerHTML = MV.table(
+            ['Product', 'Seller', 'Qty', 'Total', ''],
+            items.map(i => [
+              `<div class="seller-product-cell"><img class="seller-product-thumb" src="${MV.esc(i.imageUrl || '/product-placeholder.svg')}" onerror="this.src='/product-placeholder.svg'" alt=""><div><strong>${MV.esc(i.name)}</strong><div class="muted">${[i.selectedColor,i.selectedSize].filter(Boolean).join(' · ')}</div></div></div>`,
+              MV.esc(i.sellerName || ''), i.quantity, MV.money(i.lineTotal),
+              `<button class="text-btn btn-sm" style="color:var(--danger)" onclick="rmCart(${i.cartItemId})">Remove</button>`
+            ]));
+        }
+        recalc();
+        const addrs = await MV.req('/customer/addresses');
+        if (addrs.length) {
+          document.getElementById('addrPicker').innerHTML = addrs.map(a => `
+            <button type="button" class="secondary-btn btn-sm" style="margin:4px" onclick='fillAddr(${JSON.stringify(a).replace(/'/g,"&#39;")})'>${MV.esc(a.label)} — ${MV.esc(a.city)}</button>`).join('');
+          fillAddr(addrs.find(a => a.isDefault) || addrs[0]);
+        } else {
+          document.getElementById('addrPicker').innerHTML = '<p class="muted">No saved addresses yet — fill the form below.</p>';
+        }
+      } catch (e) {
+        if (e.status === 401) location.assign('/customer.html');
+        else MV.setMsg('orderMsg', e.message, true);
+      }
+      MV.refreshHeaderCounts();
+    }
+    function fillAddr(a) {
+      const f = document.getElementById('fullCheckoutForm');
+      f.shippingName.value = a.recipientName || '';
+      f.shippingPhone.value = a.phone || '';
+      f.shippingAddress.value = a.streetAddress || '';
+      f.shippingCity.value = a.city || '';
+      f.shippingState.value = a.state || '';
+      f.shippingPostalCode.value = a.postalCode || '';
+      f.shippingCountry.value = a.country || 'India';
+    }
+    async function rmCart(id) { await MV.req(`/cart/items/${id}`, { method: 'DELETE' }); load(); }
+    async function applyCoupon() {
+      const code = document.getElementById('couponInput').value.trim();
+      try {
+        const res = await MV.req('/coupons/validate', { method: 'POST', body: JSON.stringify({ code, subtotal }) });
+        discount = Number(res.discountAmount || 0); appliedCoupon = res.code;
+        MV.setMsg('couponMsg', `Coupon ${res.code} applied! Saved ${MV.money(discount)}.`);
+        recalc();
+      } catch (e) { discount = 0; appliedCoupon = ''; MV.setMsg('couponMsg', e.message, true); recalc(); }
+    }
+    async function placeOrder() {
+      const f = document.getElementById('fullCheckoutForm');
+      if (!f.reportValidity()) return;
+      const vals = Object.fromEntries(new FormData(f));
+      const method = document.querySelector('input[name="payMethod"]:checked').value;
+      const payload = { ...vals, paymentMethod: method, couponCode: appliedCoupon || null, idempotencyKey: idempKey };
+      if (buyNowId) {
+        payload.productId = Number(buyNowId); payload.quantity = buyQty;
+        if (buyVariant) payload.variantId = buyVariant;
+        if (buyColor) payload.selectedColor = buyColor;
+        if (buySize) payload.selectedSize = buySize;
+      }
+      document.getElementById('placeBtn').disabled = true;
+      try {
+        const order = await MV.req('/orders/checkout', { method: 'POST', body: JSON.stringify(payload) });
+        if (method === 'UPI_QR' || method === 'DYNAMIC_UPI_QR' || method === 'SANDBOX_GATEWAY') {
+          location.assign(`/payment-qr.html?orderId=${order.id}`);
+        } else {
+          MV.setMsg('orderMsg', `Order ${order.orderNumber} confirmed! Redirecting to order history…`);
+          setTimeout(() => location.assign('/orders.html'), 1200);
+        }
+      } catch (e) {
+        MV.setMsg('orderMsg', e.message, true);
+        document.getElementById('placeBtn').disabled = false;
+      }
+    }
+    load();
+  </script>
+</body>
+</html>

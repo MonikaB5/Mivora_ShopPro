@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Payment Verification | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main class="section">
+    <div class="section-head">
+      <div><p class="eyebrow">SECURE DUAL-MODE UPI QR & WEBHOOK VERIFICATION</p><h2>Complete Your Payment</h2></div>
+      <a class="secondary-btn btn-sm" href="/orders.html">View My Orders</a>
+    </div>
+    <div id="paymentRoot" class="panel qr-card"><p class="muted">Loading payment details…</p></div>
+  </main>
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script>
+    const orderId = new URLSearchParams(location.search).get('orderId');
+    document.getElementById('siteHeader').innerHTML = MV.customerHeader('checkout');
+    document.getElementById('siteFooter').innerHTML = MV.footer();
+
+    async function load() {
+      if (!orderId) { document.getElementById('paymentRoot').innerHTML = '<p class="muted">Missing orderId.</p>'; return; }
+      try {
+        const data = await MV.req(`/payments/order/${orderId}`);
+        const { payment, order, qrConfig, dynamicQrUrl, sandboxEnabled } = data;
+        const verified = ['VERIFIED_PAID', 'SANDBOX_VERIFIED_PAID', 'SIMULATED_PAID', 'SUCCESS'].includes(payment.status);
+
+        if (verified) {
+          document.getElementById('paymentRoot').innerHTML = `
+            <div class="checkout-stepper" style="margin-bottom:18px">
+              <div class="step-node done"><div class="step-circle">✓</div>Cart</div>
+              <div class="step-node done"><div class="step-circle">✓</div>Shipping</div>
+              <div class="step-node done"><div class="step-circle">✓</div>Payment</div>
+              <div class="step-node done"><div class="step-circle">✓</div>Confirmed</div>
+            </div>
+            <div class="confirm-check">✓</div>
+            <div class="callout success">
+              <h2 style="margin:0 0 8px;color:#054F31">Payment Verified &amp; Order Confirmed</h2>
+              <p>Order <strong>${MV.esc(order.orderNumber)}</strong> · ${MV.money(order.totalAmount)} INR</p>
+              <p>Status: ${MV.badge(payment.status)} · Ref: ${MV.esc(payment.gatewayPaymentId || payment.utrReference || '')}</p>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+              <a class="primary-btn" href="/orders.html">Track Order</a>
+              <a class="secondary-btn" href="/api/orders/${order.id}/invoice" target="_blank">Download Invoice</a>
+            </div>`;
+          return;
+        }
+
+        if (payment.status === 'CANCELLED') {
+          document.getElementById('paymentRoot').innerHTML = `
+            <div class="callout danger"><h3>Payment Cancelled</h3><p>Order <strong>${MV.esc(order.orderNumber)}</strong> was cancelled and inventory has been restored.</p></div>
+            <a class="primary-btn" href="/customer.html">Continue Shopping</a>`;
+          return;
+        }
+
+        if (order.paymentMethod === 'DYNAMIC_UPI_QR') {
+          document.getElementById('paymentRoot').innerHTML = `
+            <p class="eyebrow">MODE B · DYNAMIC PER-ORDER UPI QR</p>
+            <h3 style="margin:4px 0">Order ${MV.esc(order.orderNumber)}</h3>
+            <div class="price" style="font-size:32px;margin:10px 0">${MV.money(order.totalAmount)} <small style="font-size:14px">INR</small></div>
+            <p>${MV.badge(payment.status)}</p>
+            <img class="qr-image" src="${MV.esc(dynamicQrUrl || payment.qrImageUrl)}" alt="Dynamic UPI QR for ${MV.esc(order.orderNumber)}">
+            <p class="muted" style="margin:8px 0"><strong>Gateway Ref:</strong> ${MV.esc(payment.gatewayOrderId || order.orderNumber)} · <strong>Merchant:</strong> ${MV.esc(qrConfig.merchantName || 'MivoraShop')}</p>
+            <div class="callout warn" style="text-align:left">
+              <strong>Security Verified Checkout:</strong><br>
+              • This QR encodes the exact order ID <strong>${MV.esc(order.orderNumber)}</strong> and exact amount <strong>${MV.money(order.totalAmount)}</strong>.<br>
+              • Scanning alone does <strong>NOT</strong> confirm payment — confirmation happens only via an <strong>HMAC-SHA256 authenticated server-side webhook</strong>.<br>
+              • <strong>NEVER enter your UPI PIN, OTP, or banking password.</strong>
+            </div>
+            ${sandboxEnabled ? `
+            <div style="display:grid;gap:8px;margin-top:16px">
+              <p class="eyebrow" style="margin:0">SANDBOX TEST WEBHOOK CONTROLS (NO REAL MONEY)</p>
+              <button class="gold-btn full" onclick="simDynamic('SUCCESS')">Trigger Verified Success Webhook</button>
+              <div style="display:flex;gap:8px">
+                <button class="secondary-btn" style="flex:1" onclick="simDynamic('FAILED')">Simulate Failed</button>
+                <button class="secondary-btn" style="flex:1" onclick="simDynamic('PENDING')">Keep Pending</button>
+              </div>
+              <button class="danger-btn full" onclick="cancelPayment()">Cancel Payment & Restore Stock</button>
+            </div>` : `<button class="danger-btn full" style="margin-top:14px" onclick="cancelPayment()">Cancel Payment</button>`}
+            <p id="payMsg" class="message"></p>`;
+        } else if (order.paymentMethod === 'SANDBOX_GATEWAY') {
+          document.getElementById('paymentRoot').innerHTML = `
+            <p class="eyebrow">SANDBOX TEST GATEWAY</p>
+            <h3 style="margin:4px 0">Order ${MV.esc(order.orderNumber)}</h3>
+            <div class="price" style="font-size:32px;margin:12px 0">${MV.money(order.totalAmount)}</div>
+            <p>${MV.badge(payment.status)}</p>
+            <div class="callout warn"><strong>Sandbox Mode:</strong> No real money is charged. Payment is confirmed ONLY after cryptographic server-side signature verification.</div>
+            <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
+              <button class="gold-btn full" onclick="runSandbox('SUCCESS')">Verify Sandbox Payment (Success)</button>
+              <button class="danger-btn full" onclick="runSandbox('FAIL')">Simulate Failed Payment</button>
+              <button class="secondary-btn full" onclick="cancelPayment()">Cancel Payment & Restore Stock</button>
+            </div>
+            <p id="payMsg" class="message"></p>`;
+        } else {
+          document.getElementById('paymentRoot').innerHTML = `
+            <p class="eyebrow">MODE A · OFFICIAL MERCHANT UPI QR</p>
+            <h3 style="margin:4px 0">Order ${MV.esc(order.orderNumber)}</h3>
+            <div class="price" style="font-size:32px;margin:10px 0">${MV.money(order.totalAmount)} <small style="font-size:14px">INR</small></div>
+            <p>${MV.badge(payment.status)}</p>
+            <img class="qr-image" src="${MV.esc(payment.qrImageUrl || qrConfig.qrImageUrl || '/upi-qr-placeholder.svg')}" onerror="this.src='/upi-qr-placeholder.svg'" alt="Official Merchant UPI QR Code">
+            ${qrConfig.upiId ? `<p style="margin:10px 0"><strong>UPI ID:</strong> ${MV.esc(qrConfig.upiId)}</p>` : ''}
+            <p class="muted"><strong>Merchant:</strong> ${MV.esc(qrConfig.merchantName || 'MivoraShop')}</p>
+            <div class="callout warn" style="text-align:left">
+              <strong>Important Security Notice:</strong><br>
+              1. Scan the official Admin-configured QR in Google Pay, PhonePe, Paytm, or BHIM and pay <strong>${MV.money(order.totalAmount)}</strong>.<br>
+              2. <strong>NEVER enter your UPI PIN or OTP on this website.</strong><br>
+              3. Scanning alone or uploading screenshots does NOT confirm payment. Submit your UTR below — status stays <strong>AWAITING VERIFICATION</strong> until verified by Admin.
+            </div>
+            <form id="utrForm" style="text-align:left;margin-top:14px">
+              <label>UPI Transaction Reference / UTR Number<input name="utrReference" required minlength="8" maxlength="64" placeholder="e.g. 432156789012" value="${MV.esc(payment.utrReference || '')}"></label>
+              <button class="primary-btn full">Submit Reference for Verification</button>
+            </form>
+            <button class="danger-btn full" style="margin-top:10px" onclick="cancelPayment()">Cancel Payment & Restore Stock</button>
+            <p id="payMsg" class="message"></p>`;
+          document.getElementById('utrForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            try {
+              const res = await MV.req(`/payments/upi-qr/${orderId}/submit-reference`, {
+                method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+              });
+              MV.setMsg('payMsg', res.message);
+              load();
+            } catch (err) { MV.setMsg('payMsg', err.message, true); }
+          });
+        }
+      } catch (e) {
+        if (e.status === 401) location.assign('/customer.html');
+        else document.getElementById('paymentRoot').innerHTML = `<div class="callout danger">${MV.esc(e.message)}</div>`;
+      }
+      MV.refreshHeaderCounts();
+    }
+
+    async function simDynamic(outcome) {
+      try {
+        await MV.req(`/payments/dynamic-qr/${orderId}/sandbox-simulate`, {
+          method: 'POST', body: JSON.stringify({ outcome })
+        });
+        MV.toast(`Webhook processed: ${outcome}`);
+        load();
+      } catch (e) { MV.setMsg('payMsg', e.message, true); }
+    }
+    async function cancelPayment() {
+      if (!confirm('Cancel this payment and restore product stock?')) return;
+      try {
+        await MV.req(`/payments/${orderId}/cancel`, { method: 'POST' });
+        MV.toast('Payment cancelled');
+        load();
+      } catch (e) { MV.setMsg('payMsg', e.message, true); }
+    }
+    async function runSandbox(outcome) {
+      try {
+        const ch = await MV.req(`/payments/sandbox/${orderId}/create-challenge`, { method: 'POST' });
+        await MV.req(`/payments/sandbox/${orderId}/verify`, {
+          method: 'POST',
+          body: JSON.stringify({ outcome, gatewayPaymentId: ch.gatewayPaymentId, signature: ch.signature })
+        });
+        MV.toast('Sandbox payment verified!');
+        load();
+      } catch (e) { MV.setMsg('payMsg', e.message, true); }
+    }
+    load();
+  </script>
+</body>
+</html>

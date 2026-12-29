@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Console | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-portal="ADMIN">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">M</span><span>Mivora<span>Shop</span><small>ADMIN CONSOLE</small></span></a>
+    <nav aria-label="Admin navigation">
+      <a href="#dashboard">Overview</a>
+      <a href="#customers">Customers</a>
+      <a href="#sellers">Sellers</a>
+      <a href="#products">Products</a>
+      <a href="#orders">Orders & Payments</a>
+      <a href="#coupons">Coupons</a>
+      <a href="#settings">QR & Settings</a>
+      <a href="#audit">Audit</a>
+    </nav>
+    <div class="topbar-actions">
+      <button type="button" class="theme-toggle" style="color:var(--emerald);border-color:var(--gold)" onclick="MV.toggleTheme()" aria-label="Toggle color theme">☾ Dark</button>
+      <a class="secondary-btn btn-sm" href="/api/admin/reports/export?type=finances">Export CSV</a>
+      <button id="logoutButton" class="secondary-btn btn-sm hidden">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="adminAuth" class="portal-auth split">
+      <div>
+        <p class="eyebrow">MARKETPLACE GOVERNANCE</p>
+        <h1 style="font-size:44px;color:var(--emerald);margin:8px 0 14px">Administrator sign in.</h1>
+        <p class="muted" style="font-size:15px">Restricted console for managing customers, seller approvals, commissions, UPI QR verification, refunds, payouts, analytics, and audit trails.</p>
+      </div>
+      <div class="panel">
+        <h2>Admin Login</h2>
+        <form id="loginForm">
+          <label>Email<input name="email" type="email" required autocomplete="username"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="primary-btn full" style="margin-top:10px">Sign in as Administrator</button>
+        </form>
+        <p id="authMessage" class="message" role="status"></p>
+      </div>
+    </section>
+
+    <div id="adminContent" class="hidden">
+      <section id="dashboard" class="section">
+        <div class="section-head">
+          <div><p class="eyebrow">ENTERPRISE OVERVIEW</p><h1>Admin Financial Dashboard</h1></div>
+          <div style="display:flex;gap:8px">
+            <a class="secondary-btn btn-sm" href="/api/admin/reports/export?type=orders">Orders CSV</a>
+            <a class="secondary-btn btn-sm" href="/api/admin/reports/export?type=sellers">Sellers CSV</a>
+            <button id="refreshAdmin" class="primary-btn btn-sm">Refresh All</button>
+          </div>
+        </div>
+        <div class="dashboard-grid">
+          <div class="stat-card emerald"><span>Net Platform Earnings</span><h2 id="ovNet">₹0</h2></div>
+          <div class="stat-card"><span>Gross Platform Sales</span><h2 id="adminRevenue">₹0</h2></div>
+          <div class="stat-card"><span>Platform Commission (<span id="adminCommissionRate">5</span>%)</span><h2 id="adminCommission">₹0</h2></div>
+          <div class="stat-card"><span>Total Refunds</span><h2 id="ovRefunds">₹0</h2></div>
+          <div class="stat-card"><span>Seller Earnings</span><h2 id="ovSellerEarn">₹0</h2></div>
+          <div class="stat-card"><span>Customers</span><h2 id="adminCustomers">0</h2></div>
+          <div class="stat-card"><span>Sellers</span><h2 id="adminSellers">0</h2></div>
+          <div class="stat-card"><span>Pending Sellers</span><h2 id="adminPendingSellersCount">0</h2></div>
+          <div class="stat-card"><span>Products</span><h2 id="adminProducts">0</h2></div>
+          <div class="stat-card"><span>Orders</span><h2 id="adminOrdersCount">0</h2></div>
+          <div class="stat-card"><span>Products Sold</span><h2 id="adminProductsSold">0</h2></div>
+          <div class="stat-card"><span>Pending QR Checks</span><h2 id="ovPendingPay">0</h2></div>
+        </div>
+        <div id="recentTransactions" class="panel"></div>
+      </section>
+
+      <section id="customers" class="section">
+        <div class="section-head"><div><p class="eyebrow">ACCOUNTS</p><h2>Customers</h2></div><button id="refreshCustomers" class="secondary-btn btn-sm">Refresh</button></div>
+        <div id="customerTable" class="panel"></div>
+      </section>
+
+      <section id="sellers" class="section">
+        <div class="section-head"><div><p class="eyebrow">VENDORS & PAYOUTS</p><h2>Sellers & Settlements</h2></div><button id="refreshSellers" class="secondary-btn btn-sm">Refresh</button></div>
+        <div id="sellerTable" class="panel"></div>
+        <div class="panel">
+          <h3>Seller Performance & Commission Override</h3>
+          <div id="sellerDetailedTable"></div>
+          <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+          <div class="split">
+            <form id="commissionForm" class="inline-form">
+              <label>Seller ID<input name="sellerId" type="number" required min="1"></label>
+              <label>Commission %<input name="commissionRate" type="number" step="0.1" min="0" max="100" required></label>
+              <button class="secondary-btn">Set Rate</button>
+            </form>
+            <form id="payoutForm" class="inline-form" style="grid-template-columns:1fr 1fr 1fr auto">
+              <label>Seller ID<input name="sellerId" type="number" required min="1"></label>
+              <label>Amount (₹)<input name="amount" type="number" step="0.01" min="1" required></label>
+              <label>Ref<input name="reference" placeholder="NEFT/UPI Ref"></label>
+              <button class="gold-btn">Record Payout</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="products" class="section">
+        <div class="section-head"><div><p class="eyebrow">CATALOG</p><h2>All Products & Moderation</h2></div><button id="refreshProducts" class="secondary-btn btn-sm">Refresh</button></div>
+        <div id="productTable" class="panel"></div>
+      </section>
+
+      <section id="categories" class="section">
+        <div class="section-head"><div><p class="eyebrow">TAXONOMY</p><h2>Categories</h2></div></div>
+        <form id="categoryForm" class="panel form-grid">
+          <label>Category name<input name="name" required maxlength="100"></label>
+          <label>Description<input name="description" maxlength="500"></label>
+          <button class="primary-btn">Add Category</button>
+        </form>
+        <p id="categoryMessage" class="message" role="status"></p>
+        <div id="categoryTable" class="panel"></div>
+      </section>
+
+      <section id="orders" class="section">
+        <div class="section-head"><div><p class="eyebrow">TRANSACTIONS</p><h2>Orders, Payment Verification & Returns</h2></div><button id="refreshOrders" class="secondary-btn btn-sm">Refresh</button></div>
+        <div class="panel"><h3>UPI QR & Payment Verification Queue</h3><div id="paymentsTable"></div></div>
+        <div id="orderTable" class="panel"></div>
+        <div class="panel"><h3>Return Requests & Refunds</h3><div id="adminReturnsTable"></div></div>
+      </section>
+
+      <section id="coupons" class="section">
+        <div class="section-head"><div><p class="eyebrow">PROMOTIONS</p><h2>Coupon Management</h2></div></div>
+        <form id="couponForm" class="panel form-grid">
+          <label>Code<input name="code" required placeholder="SAVE10"></label>
+          <label>Type<select name="discountType"><option value="PERCENT">Percentage (%)</option><option value="FIXED">Fixed Amount (₹)</option></select></label>
+          <label>Discount Value<input name="discountValue" type="number" step="0.01" required></label>
+          <label>Min Order (₹)<input name="minOrderAmount" type="number" step="0.01" value="0"></label>
+          <label>Max Discount (₹)<input name="maxDiscountAmount" type="number" step="0.01"></label>
+          <label>Expires On<input name="expiresAt" type="date"></label>
+          <label class="wide">Description<input name="description" placeholder="Welcome discount for MivoraShop"></label>
+          <button class="primary-btn">Create Coupon</button>
+        </form>
+        <div id="couponsTable" class="panel"></div>
+      </section>
+
+      <section id="reports" class="section">
+        <div class="section-head"><div><p class="eyebrow">ANALYTICS & REPORTS</p><h2>Marketplace Analytics</h2></div></div>
+        <div class="split">
+          <div class="panel"><h3>Sales Trend</h3><div id="adminSalesChart"></div></div>
+          <div class="panel"><h3>Category Revenue</h3><div id="adminCatChart"></div></div>
+        </div>
+        <div class="panel"><h3>Seller-Wise Sales</h3><div id="sellerReport"></div></div>
+        <div class="panel"><h3>Customer Purchases</h3><div id="customerReport"></div></div>
+      </section>
+
+      <section id="settings" class="section">
+        <div class="section-head"><div><p class="eyebrow">CONFIGURATION</p><h2>UPI QR Image & Platform Settings</h2></div></div>
+        <div class="split">
+          <div class="panel">
+            <h3>Upload Your Merchant UPI QR Image</h3>
+            <img id="currentQrPreview" class="qr-image" src="/upi-qr-placeholder.svg" alt="Merchant UPI QR" style="width:200px;height:200px;margin-bottom:14px">
+            <form id="qrUploadForm">
+              <label>Upload PNG/JPEG QR Code (max 5 MB)<input name="file" type="file" accept="image/png,image/jpeg" required></label>
+              <button class="gold-btn">Upload & Set Active QR</button>
+            </form>
+          </div>
+          <form id="settingsForm" class="panel">
+            <h3>Storefront Payment & Delivery Rules</h3>
+            <label>Merchant Name<input name="merchantName"></label>
+            <label>Merchant UPI ID<input name="upiId" placeholder="yourname@okhdfcbank"></label>
+            <label>Free Delivery Threshold (₹)<input name="freeDeliveryThreshold" type="number" step="0.01"></label>
+            <label>Standard Delivery Charge (₹)<input name="deliveryCharge" type="number" step="0.01"></label>
+            <label>Product Moderation Required<select name="productModerationEnabled"><option value="false">No (Auto-approve listings)</option><option value="true">Yes (Require admin approval)</option></select></label>
+            <button class="primary-btn">Save Settings</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="audit" class="section">
+        <div class="section-head"><div><p class="eyebrow">SECURITY &amp; GOVERNANCE</p><h2>Support Tickets &amp; Audit Logs</h2></div></div>
+        <div class="panel"><h3>Customer Support Tickets</h3><div id="adminTicketsTable"></div></div>
+        <div class="panel"><h3>Activity Audit Logs (Latest 200)</h3><div id="auditLogsTable"></div></div>
+      </section>
+
+      <section id="aiRisk" class="section">
+        <div class="section-head"><div><p class="eyebrow">APPLIED ML INTELLIGENCE · LIVE MYSQL DATA</p><h2>Fraud Risk Scoring &amp; Customer RFM Segmentation</h2></div></div>
+        <div class="panel"><h3>Order Anomaly &amp; Fraud Risk Analysis (Z-Score + Signals)</h3><div id="adminFraudTable"></div></div>
+        <div class="split">
+          <div class="panel"><h3>Customer Segments (RFM)</h3><div id="adminRfmChart"></div></div>
+          <div class="panel"><h3>Segmented Customers</h3><div id="adminRfmTable"></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div><strong>MivoraShop</strong><div style="font-size:12px;opacity:.8">Admin Governance Console · <a href="/about.html" style="color:var(--gold)">Crafted by Monika B.</a></div></div>
+    <div><a href="/">Home</a><a href="/customer.html">Customer</a><a href="/seller.html">Seller</a><a href="/about.html">About</a></div>
+    <span>© 2026 MivoraShop</span>
+  </footer>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script>
+    async function loadAdminEnterprise() {
+      try {
+        const [ov, detailed, pays, rets, coups, an, logs, settings, tickets] = await Promise.all([
+          MV.req('/admin/overview'),
+          MV.req('/admin/sellers/detailed'),
+          MV.req('/payments/admin/all'),
+          MV.req('/admin/returns'),
+          MV.req('/admin/coupons'),
+          MV.req('/admin/analytics'),
+          MV.req('/admin/audit-logs'),
+          MV.req('/admin/settings'),
+          MV.req('/admin/tickets')
+        ]);
+
+        document.getElementById('ovNet').textContent = MV.money(ov.netPlatformEarnings);
+        document.getElementById('ovRefunds').textContent = MV.money(ov.totalRefunds);
+        document.getElementById('ovSellerEarn').textContent = MV.money(ov.totalSellerEarnings);
+        document.getElementById('ovPendingPay').textContent = ov.pendingPaymentVerifications;
+
+        document.getElementById('sellerDetailedTable').innerHTML = MV.table(
+          ['ID', 'Seller / Shop', 'Products', 'Rate%', 'Score', 'Sales', 'Earnings', 'Paid Out', 'Due'],
+          (detailed || []).map(s => [
+            s.id, `<strong>${MV.esc(s.shopName || s.fullName)}</strong><div class="muted">${MV.esc(s.city || '')}</div>`,
+            s.productCount ?? 0, s.commissionRate + '%', s.performanceScore + '/100',
+            MV.money(s.totalSales), MV.money(s.sellerEarnings), MV.money(s.paidOut), MV.money(s.balanceDue)
+          ]));
+
+        document.getElementById('paymentsTable').innerHTML = MV.table(
+          ['Order', 'Method', 'Amount', 'UTR / Ref', 'Status', 'Verify'],
+          (pays || []).map(p => [
+            MV.esc(p.orderNumber), MV.esc(p.method), MV.money(p.amount),
+            MV.esc(p.utrReference || p.gatewayPaymentId || '—'), MV.badge(p.status),
+            p.status === 'AWAITING_VERIFICATION'
+              ? `<button class="primary-btn btn-sm" onclick="verifyPay(${p.id},true)">Approve</button> <button class="danger-btn btn-sm" onclick="verifyPay(${p.id},false)">Reject</button>`
+              : '—'
+          ]));
+
+        document.getElementById('adminReturnsTable').innerHTML = MV.table(
+          ['Order', 'Reason', 'Refund', 'Status', 'Action'],
+          (rets || []).map(r => [
+            MV.esc(r.orderNumber), MV.esc(r.reason), MV.money(r.refundAmount), MV.badge(r.status),
+            r.status !== 'REFUNDED' && r.status !== 'REJECTED'
+              ? `<button class="gold-btn btn-sm" onclick="procRet(${r.id},'REFUNDED')">Process Refund</button> <button class="danger-btn btn-sm" onclick="procRet(${r.id},'REJECTED')">Reject</button>`
+              : '—'
+          ]));
+
+        document.getElementById('couponsTable').innerHTML = MV.table(
+          ['Code', 'Type', 'Value', 'Min Order', 'Used', 'Active', 'Action'],
+          (coups || []).map(c => [
+            `<strong>${MV.esc(c.code)}</strong>`, MV.esc(c.discountType), c.discountValue,
+            MV.money(c.minOrderAmount), c.usedCount || 0, c.active ? MV.badge('ACTIVE') : MV.badge('INACTIVE'),
+            `<button class="text-btn btn-sm" onclick="toggleCoup(${c.id})">${c.active ? 'Deactivate' : 'Activate'}</button>`
+          ]));
+
+        document.getElementById('adminSalesChart').innerHTML = MV.barChart(Object.entries(an.salesTrend || {}));
+        document.getElementById('adminCatChart').innerHTML = MV.barChart(Object.entries(an.categoryAnalytics || {}));
+
+        document.getElementById('auditLogsTable').innerHTML = MV.table(
+          ['Time', 'Actor', 'Action', 'Entity', 'Details'],
+          (logs || []).slice(0, 60).map(l => [
+            new Date(l.createdAt).toLocaleString(), MV.esc(l.actorEmail || 'system'),
+            `<strong>${MV.esc(l.action)}</strong>`, MV.esc((l.entityType || '') + ' ' + (l.entityId || '')),
+            MV.esc(l.details || '')
+          ]));
+
+        document.getElementById('adminTicketsTable').innerHTML = MV.table(
+          ['Ticket', 'Category', 'Subject', 'Status', 'Action'],
+          (tickets || []).map(t => [
+            MV.esc(t.ticketNumber), MV.esc(t.category), MV.esc(t.subject), MV.badge(t.status),
+            `<button class="secondary-btn btn-sm" onclick="replyTicket(${t.id})">Reply / Resolve</button>`
+          ]));
+
+        document.getElementById('currentQrPreview').src = settings.qrImageUrl || '/upi-qr-placeholder.svg';
+        const sf = document.getElementById('settingsForm');
+        sf.merchantName.value = settings.merchantName || 'MivoraShop';
+        sf.upiId.value = settings.upiId || '';
+        sf.freeDeliveryThreshold.value = settings.freeDeliveryThreshold || '999.00';
+        sf.deliveryCharge.value = settings.deliveryCharge || '49.00';
+        sf.productModerationEnabled.value = settings.productModerationEnabled || 'false';
+
+        try {
+          const [fraud, rfm] = await Promise.all([
+            MV.req('/admin/ai/fraud-risk'),
+            MV.req('/admin/ai/customer-segments')
+          ]);
+          document.getElementById('adminFraudTable').innerHTML = MV.table(
+            ['Order', 'Customer', 'Amount', 'Method', 'Risk Score', 'Level', 'Signals'],
+            (fraud || []).map(f => [
+              MV.esc(f.orderNumber), MV.esc(f.customerName), MV.money(f.amount),
+              MV.esc(f.paymentMethod), `<strong>${f.riskScore}/100</strong>`, MV.badge(f.riskLevel),
+              MV.esc((f.signals || []).join(' · '))
+            ]));
+          document.getElementById('adminRfmChart').innerHTML = MV.barChart(Object.entries(rfm.distribution || {}), v => `${v} customers`);
+          document.getElementById('adminRfmTable').innerHTML = MV.table(
+            ['Customer', 'Recency (d)', 'Orders', 'Spent', 'Segment'],
+            (rfm.customers || []).map(c => [
+              MV.esc(c.customerName), c.recencyDays === 999 ? 'Never' : c.recencyDays,
+              c.frequency, MV.money(c.monetary), MV.badge(c.segment)
+            ]));
+        } catch {}
+      } catch {}
+    }
+
+    async function verifyPay(id, approved) {
+      await MV.req(`/payments/admin/${id}/verify`, { method: 'POST', body: JSON.stringify({ approved }) });
+      MV.toast(approved ? 'Payment verified & order confirmed' : 'Payment marked failed');
+      loadAdminEnterprise();
+    }
+    async function procRet(id, status) {
+      const adminNote = prompt('Admin note:', status === 'REFUNDED' ? 'Refund processed' : 'Declined') || '';
+      await MV.req(`/admin/returns/${id}`, { method: 'PUT', body: JSON.stringify({ status, adminNote }) });
+      MV.toast('Return updated'); loadAdminEnterprise();
+    }
+    async function toggleCoup(id) { await MV.req(`/admin/coupons/${id}`, { method: 'DELETE' }); loadAdminEnterprise(); }
+    async function replyTicket(id) {
+      const adminResponse = prompt('Admin response:');
+      if (!adminResponse) return;
+      await MV.req(`/admin/tickets/${id}`, { method: 'PUT', body: JSON.stringify({ status: 'RESOLVED', adminResponse }) });
+      MV.toast('Ticket resolved'); loadAdminEnterprise();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('couponForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+          await MV.req('/admin/coupons', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+          MV.toast('Coupon created'); e.target.reset(); loadAdminEnterprise();
+        } catch (err) { MV.toast(err.message); }
+      });
+      document.getElementById('commissionForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const v = Object.fromEntries(new FormData(e.target));
+        await MV.req(`/admin/sellers/${v.sellerId}/commission`, { method: 'PUT', body: JSON.stringify({ commissionRate: v.commissionRate }) });
+        MV.toast('Commission override saved'); loadAdminEnterprise();
+      });
+      document.getElementById('payoutForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        await MV.req('/admin/payouts', { method: 'POST', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        MV.toast('Payout recorded'); e.target.reset(); loadAdminEnterprise();
+      });
+      document.getElementById('qrUploadForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        try {
+          const fd = new FormData(e.target);
+          const res = await MV.req('/admin/settings/qr-image', { method: 'POST', body: fd });
+          document.getElementById('currentQrPreview').src = res.qrImageUrl;
+          MV.toast('UPI QR uploaded successfully!');
+        } catch (err) { MV.toast(err.message); }
+      });
+      document.getElementById('settingsForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        await MV.req('/admin/settings', { method: 'PUT', body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+        MV.toast('Settings saved'); loadAdminEnterprise();
+      });
+      document.getElementById('refreshAdmin')?.addEventListener('click', loadAdminEnterprise);
+      setTimeout(loadAdminEnterprise, 700);
+    });
+  </script>
+</body>
+</html>

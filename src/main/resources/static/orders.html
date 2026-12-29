@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Orders & Tracking | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main class="section">
+    <div class="section-head">
+      <div><p class="eyebrow">ORDER MANAGEMENT</p><h2>My Orders, Tracking & Returns</h2></div>
+      <a class="secondary-btn btn-sm" href="/customer.html">← Continue Shopping</a>
+    </div>
+    <div id="ordersList" class="panel"><p class="muted">Loading orders…</p></div>
+    <div id="trackingPanel" class="panel hidden"></div>
+    <div class="panel">
+      <h3>My Return Requests & Refund Status</h3>
+      <div id="returnsList"><p class="muted">Loading returns…</p></div>
+    </div>
+  </main>
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script>
+    document.getElementById('siteHeader').innerHTML = MV.customerHeader('orders');
+    document.getElementById('siteFooter').innerHTML = MV.footer();
+
+    async function load() {
+      try {
+        const [orders, returns] = await Promise.all([MV.req('/orders/my-orders'), MV.req('/customer/returns')]);
+        document.getElementById('ordersList').innerHTML = orders.length ? MV.table(
+          ['Order ID', 'Date', 'Total', 'Method', 'Payment', 'Status', 'Actions'],
+          orders.map(o => [
+            `<strong>${MV.esc(o.orderNumber)}</strong>`,
+            o.createdAt ? new Date(o.createdAt).toLocaleDateString() : '',
+            MV.money(o.totalAmount),
+            MV.esc(o.paymentMethod),
+            MV.badge(o.paymentStatus),
+            MV.badge(o.status),
+            `<div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="secondary-btn btn-sm" onclick="track(${o.id})">Track</button>
+              <a class="secondary-btn btn-sm" href="/api/orders/${o.id}/invoice" target="_blank">Invoice</a>
+              ${['PENDING','AWAITING_VERIFICATION','FAILED'].includes(o.paymentStatus) && ['UPI_QR','DYNAMIC_UPI_QR','SANDBOX_GATEWAY'].includes(o.paymentMethod) ? `<a class="gold-btn btn-sm" href="/payment-qr.html?orderId=${o.id}">Pay / Verify</a>` : ''}
+              ${!['SHIPPED','DELIVERED','CANCELLED'].includes(o.status) ? `<button class="danger-btn btn-sm" onclick="cancelOrd(${o.id})">Cancel</button>` : ''}
+              ${o.status === 'DELIVERED' ? `<button class="secondary-btn btn-sm" onclick="reqReturn(${o.id})">Return</button>` : ''}
+            </div>`
+          ])) : '<div class="empty-state"><h3>No orders yet</h3><p>Start shopping to see your orders and live tracking here.</p><a class="primary-btn" href="/customer.html">Browse Marketplace</a></div>';
+
+        document.getElementById('returnsList').innerHTML = returns.length ? MV.table(
+          ['Order', 'Reason', 'Refund Amount', 'Status', 'Note'],
+          returns.map(r => [MV.esc(r.orderNumber), MV.esc(r.reason), MV.money(r.refundAmount), MV.badge(r.status), MV.esc(r.adminNote || '—')]))
+          : '<p class="muted">No return requests submitted.</p>';
+      } catch (e) {
+        if (e.status === 401) location.assign('/customer.html');
+        else document.getElementById('ordersList').innerHTML = `<div class="callout danger">${MV.esc(e.message)}</div>`;
+      }
+      MV.refreshHeaderCounts();
+    }
+
+    async function track(id) {
+      const data = await MV.req(`/orders/${id}/tracking`);
+      const panel = document.getElementById('trackingPanel');
+      panel.classList.remove('hidden');
+
+      const stages = ['PLACED', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'DELIVERED'];
+      const st = String(data.order.status || 'PLACED').toUpperCase();
+      const subSt = (data.subOrders && data.subOrders[0]) ? String(data.subOrders[0].status || st).toUpperCase() : st;
+      const effectiveStage = stages.indexOf(subSt) >= 0 ? subSt : (stages.indexOf(st) >= 0 ? st : 'PLACED');
+      const idx = st === 'CANCELLED' ? -1 : stages.indexOf(effectiveStage);
+      const pct = idx < 0 ? 0 : Math.min(100, Math.round((idx / (stages.length - 1)) * 100));
+
+      const riderBox = st === 'CANCELLED'
+        ? `<div class="callout danger"><strong>Order Cancelled:</strong> Delivery tracking has stopped for this order.</div>`
+        : `<div class="delivery-track-box">
+             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+               <strong>${effectiveStage === 'DELIVERED' ? '✓ Delivered!' : 'Live Delivery Progress'}</strong>
+               <span class="status status-${effectiveStage.toLowerCase()}">${MV.esc(effectiveStage)}</span>
+             </div>
+             <div class="rider-track" aria-label="Delivery progress ${pct}%">
+               <div class="rider-vehicle" id="mvRiderSvg" style="left:8%">
+                 <svg width="46" height="36" viewBox="0 0 64 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                   <circle cx="15" cy="37" r="7" fill="#064E3B" stroke="#C6A15B" stroke-width="3"/>
+                   <circle cx="49" cy="37" r="7" fill="#064E3B" stroke="#C6A15B" stroke-width="3"/>
+                   <path d="M15 37L26 20H40L49 37" stroke="#064E3B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                   <rect x="8" y="13" width="16" height="13" rx="3" fill="#C6A15B" stroke="#064E3B" stroke-width="2"/>
+                   <circle cx="36" cy="11" r="5" fill="#064E3B"/>
+                 </svg>
+               </div>
+               <div class="rider-rail"><div class="rider-fill" id="mvRiderFill" style="width:0%"></div></div>
+             </div>
+             <div class="rider-stages">
+               ${stages.map((s, i) => `<span class="${i <= idx ? 'reached' : ''}">${s}</span>`).join('')}
+             </div>
+           </div>`;
+
+      panel.innerHTML = `
+        <div class="section-head"><div><p class="eyebrow">ORDER TRACKING</p><h3>${MV.esc(data.order.orderNumber)}</h3></div>
+        <button class="text-btn" onclick="this.closest('#trackingPanel').classList.add('hidden')">Close</button></div>
+        ${riderBox}
+        <p><strong>Ship to:</strong> ${MV.esc(data.order.shippingName)} · ${MV.esc(data.order.shippingAddress)} ${MV.esc(data.order.shippingCity || '')} ${MV.esc(data.order.shippingState || '')}</p>
+        <h4>Seller Packages (Multi-Vendor Sub-Orders)</h4>
+        ${MV.table(['Package', 'Status', 'Courier / Tracking', 'Subtotal'], (data.subOrders || []).map(so => [
+          MV.esc(so.subOrderNumber), MV.badge(so.status),
+          MV.esc([so.courierName, so.trackingNumber].filter(Boolean).join(' · ') || 'Not dispatched yet'),
+          MV.money(so.subtotalAmount)
+        ]))}
+        <h4>Items</h4>
+        ${MV.table(['Product', 'Variation', 'Qty', 'Unit Price', 'Total', 'Status'], (data.items || []).map(i => [
+          MV.esc(i.productName), MV.esc([i.selectedColor,i.selectedSize].filter(Boolean).join(' / ') || 'Standard'),
+          i.quantity, MV.money(i.unitPrice), MV.money(i.lineTotal), MV.badge(i.fulfillmentStatus || data.order.status)
+        ]))}
+        <h4>Tracking Timeline</h4>
+        <ul class="timeline">${(data.timeline || []).map(t => `<li><strong>${MV.esc(t.status)}</strong> · <span class="muted">${new Date(t.createdAt).toLocaleString()}</span><div>${MV.esc(t.note)}</div></li>`).join('')}</ul>`;
+      panel.scrollIntoView({ behavior: 'smooth' });
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          const fill = document.getElementById('mvRiderFill');
+          const rider = document.getElementById('mvRiderSvg');
+          if (fill) fill.style.width = `${pct}%`;
+          if (rider) rider.style.left = `${Math.max(4, Math.min(96, pct))}%`;
+        }, 80);
+      });
+    }
+    async function cancelOrd(id) {
+      const reason = prompt('Reason for cancellation:', 'Changed my mind');
+      if (reason === null) return;
+      try { await MV.req(`/orders/${id}/cancel`, { method: 'POST', body: JSON.stringify({ reason }) }); MV.toast('Order cancelled & stock restored'); load(); }
+      catch (e) { MV.toast(e.message); }
+    }
+    async function reqReturn(id) {
+      const reason = prompt('Reason for return (e.g. Damaged, Wrong size):');
+      if (!reason) return;
+      const description = prompt('Additional details (optional):', '') || '';
+      try { await MV.req(`/orders/${id}/returns`, { method: 'POST', body: JSON.stringify({ reason, description }) }); MV.toast('Return request submitted'); load(); }
+      catch (e) { MV.toast(e.message); }
+    }
+    load();
+  </script>
+</body>
+</html>

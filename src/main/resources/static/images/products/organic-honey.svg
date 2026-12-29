@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F5F0E6"/><stop offset="100%" stop-color="#E7DEC9"/></linearGradient><linearGradient id="honey" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E4A93C"/><stop offset="100%" stop-color="#B06D16"/></linearGradient></defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="468" rx="135" ry="24" fill="#064E3B" opacity="0.14"/>
+  <rect x="200" y="195" width="200" height="260" rx="52" fill="url(#honey)" stroke="#FFF8EA" stroke-width="6"/>
+  <rect x="228" y="148" width="144" height="52" rx="12" fill="#064E3B" stroke="#C6A15B" stroke-width="4"/>
+  <rect x="235" y="285" width="130" height="90" rx="12" fill="#F5F0E6"/>
+  <text x="300" y="325" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#064E3B">ORGANIC</text>
+  <text x="300" y="348" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" letter-spacing="3" fill="#C6A15B">HONEY</text>
+  <circle cx="260" cy="245" r="14" fill="#FFFFFF" opacity="0.28"/>
+</svg>

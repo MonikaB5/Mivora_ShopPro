@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seller Studio | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-portal="SELLER">
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">M</span><span>Mivora<span>Shop</span><small>SELLER STUDIO</small></span></a>
+    <nav aria-label="Seller navigation">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#products">Products</a>
+      <a href="#inventory">Inventory</a>
+      <a href="#sellerOrders">Orders</a>
+      <a href="#analytics">Analytics</a>
+      <a href="#reachMap">Reach Map</a>
+      <a href="#feedback">Feedback</a>
+    </nav>
+    <div class="topbar-actions">
+      <button type="button" class="theme-toggle" style="color:var(--emerald);border-color:var(--gold)" onclick="MV.toggleTheme()" aria-label="Toggle color theme">☾ Dark</button>
+      <a class="secondary-btn btn-sm" href="/api/seller/reports/export">Export CSV</a>
+      <button id="logoutButton" class="secondary-btn btn-sm hidden">Logout</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="sellerAuth" class="portal-auth split">
+      <div>
+        <p class="eyebrow">SELLER STUDIO</p>
+        <h1 style="font-size:44px;color:var(--emerald);margin:8px 0 14px">Grow your independent brand.</h1>
+        <p class="muted" style="font-size:15px">Manage products, category-specific specs, variants, inventory alerts, multi-vendor sub-orders, revenue analytics, and regional reach — all backed by live database records.</p>
+      </div>
+      <div class="panel">
+        <div class="tabs">
+          <button type="button" class="active" data-auth-tab="login">Seller Login</button>
+          <button type="button" data-auth-tab="register">Apply as Seller</button>
+        </div>
+        <form id="loginForm">
+          <label>Email<input name="email" type="email" required autocomplete="username"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+          <button class="primary-btn full" style="margin-top:10px">Login to Seller Studio</button>
+          <div style="text-align:right;margin-top:10px"><a class="text-btn btn-sm" href="/forgot-password.html">Forgot password?</a></div>
+        </form>
+        <form id="registerForm" class="hidden">
+          <div class="form-grid">
+            <label>Owner Full Name<input name="fullName" required maxlength="100"></label>
+            <label>Business Name<input name="businessName" maxlength="150"></label>
+            <label>Email<input name="email" type="email" required maxlength="150"></label>
+            <label>Phone<input name="phone" maxlength="20"></label>
+            <label>Shop Name<input name="shopName" required maxlength="150"></label>
+            <label>City<input name="city" maxlength="100"></label>
+            <label>State<input name="state" maxlength="100"></label>
+            <label>Postal Code<input name="postalCode" maxlength="20"></label>
+            <label class="wide">Shop Address<textarea name="shopAddress" required maxlength="500"></textarea></label>
+            <label class="wide">Business Details<textarea name="businessDetails" required maxlength="2000"></textarea></label>
+            <label class="wide">Business Document URL<input name="businessDocument" type="url" maxlength="1000"></label>
+            <label class="wide">Password (min 8 chars)<input name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label>
+          </div>
+          <input name="role" type="hidden" value="SELLER">
+          <button class="gold-btn full">Submit Seller Application</button>
+        </form>
+        <p id="authMessage" class="message" role="status"></p>
+      </div>
+    </section>
+
+    <div id="sellerContent" class="hidden">
+      <section id="dashboard" class="section">
+        <div class="section-head">
+          <div><p class="eyebrow">MERCHANT COMMAND CENTER</p><h1>Seller Dashboard</h1><p id="sellerWelcome" class="muted"></p></div>
+          <button id="refreshSeller" class="secondary-btn">Refresh All</button>
+        </div>
+        <div id="sellerProfile" class="panel"></div>
+        <div class="dashboard-grid">
+          <div class="stat-card emerald"><span>Net Earnings</span><h2 id="sellerNetEarnings">₹0</h2></div>
+          <div class="stat-card"><span>Gross Sales</span><h2 id="sellerTotalSales">₹0</h2></div>
+          <div class="stat-card"><span>Platform Commission</span><h2 id="sellerCommission">₹0</h2></div>
+          <div class="stat-card"><span>Total Orders</span><h2 id="sellerTotalOrders">0</h2></div>
+          <div class="stat-card"><span>Total Products</span><h2 id="sellerTotalProducts">0</h2></div>
+          <div class="stat-card"><span>Products Sold</span><h2 id="sellerProductsSold">0</h2></div>
+          <div class="stat-card"><span>Available Stock</span><h2 id="sellerStock">0</h2></div>
+          <div class="stat-card"><span>Pending Orders</span><h2 id="sellerPendingOrders">0</h2></div>
+        </div>
+      </section>
+
+      <section id="products" class="section">
+        <div class="section-head"><div><p class="eyebrow">CATALOG MANAGEMENT</p><h2>Add / Edit Product</h2></div></div>
+        <form id="productForm" class="panel form-grid">
+          <input name="id" type="hidden">
+          <label>Product name<input name="name" required maxlength="180"></label>
+          <label>Brand<input name="brand" maxlength="150"></label>
+          <label>SKU<input name="sku" maxlength="100"></label>
+          <label>Category<select name="categoryId" id="sellerCategory"><option value="">Choose category</option></select></label>
+          <label>Selling Price (₹)<input name="price" type="number" min="0.01" step="0.01" required></label>
+          <label>Original / MRP Price (₹)<input name="originalPrice" type="number" min="0" step="0.01"></label>
+          <label>Discount (%)<input name="discountPercentage" type="number" min="0" max="100" step="0.01"></label>
+          <label>Stock Quantity<input name="stock" type="number" min="0" required></label>
+          <label>Low-stock Alert Level<input name="lowStockThreshold" type="number" min="0" value="5"></label>
+          <label>Colors (comma-separated)<input name="color" placeholder="e.g. Emerald Green, Champagne Gold"></label>
+          <label>Sizes (comma-separated)<input name="size" placeholder="e.g. S, M, L, XL or 7, 8, 9"></label>
+          <label>Material (Shoes/Clothing)<input name="material" placeholder="e.g. Genuine Leather, Cotton"></label>
+          <label>Fit (Clothing)<input name="fit" placeholder="e.g. Slim Fit, Regular Fit"></label>
+          <label>Fabric (Sarees)<input name="fabric" placeholder="e.g. Kanjeevaram Silk"></label>
+          <label>Design (Sarees)<input name="design" placeholder="e.g. Zari Woven Border"></label>
+          <label>Length (Sarees)<input name="productLength" placeholder="e.g. 6.3m with blouse"></label>
+          <label>Occasion<input name="occasion" placeholder="e.g. Wedding, Festive, Casual"></label>
+          <label>Product Image URL<input name="imageUrl" type="text" maxlength="1000"></label>
+          <label>Upload Image (PNG/JPEG, max 5 MB)<input name="imageFile" type="file" accept="image/png,image/jpeg"></label>
+          <label class="wide">Description<textarea name="description" maxlength="2000"></textarea></label>
+          <button id="productSubmit" class="primary-btn">Publish Product</button>
+          <button id="resetProduct" class="secondary-btn" type="button">Clear Form</button>
+        </form>
+        <p id="productMessage" class="message" role="status"></p>
+        <div id="sellerProducts" class="panel"></div>
+
+        <div class="panel">
+          <h3>Add Variant / Gallery Image for Existing Product</h3>
+          <div class="split">
+            <form id="variantForm" class="form-grid">
+              <label>Product ID<input name="productId" type="number" required min="1"></label>
+              <label>SKU<input name="sku"></label>
+              <label>Color<input name="color"></label>
+              <label>Size<input name="size"></label>
+              <label>Price (₹)<input name="price" type="number" step="0.01" min="0.01"></label>
+              <label>Stock<input name="stock" type="number" min="0" required></label>
+              <button class="secondary-btn" type="submit">Add Variant</button>
+            </form>
+            <form id="galleryImageForm" class="form-grid">
+              <label>Product ID<input name="productId" type="number" required min="1"></label>
+              <label>Alt Text<input name="altText"></label>
+              <label class="wide">Image URL<input name="imageUrl" required></label>
+              <button class="secondary-btn" type="submit">Add Gallery Image</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="inventory" class="section">
+        <div class="section-head"><div><p class="eyebrow">STOCK CONTROL & LEDGER</p><h2>Inventory Management</h2></div></div>
+        <div id="inventoryStats" class="dashboard-grid"></div>
+        <div class="panel">
+          <h3>Refill / Adjust Stock</h3>
+          <form id="stockAdjustForm" class="inline-form" style="grid-template-columns:1fr 1fr 1fr 2fr auto">
+            <label>Product ID<input name="productId" type="number" required min="1"></label>
+            <label>Quantity Δ (+/-)<input name="quantityDelta" type="number" required></label>
+            <label>Type<select name="changeType"><option value="REFILL">REFILL</option><option value="ADJUSTMENT">ADJUSTMENT</option></select></label>
+            <label>Note<input name="note" value="Restocked inventory"></label>
+            <button class="primary-btn">Apply</button>
+          </form>
+        </div>
+        <div class="panel"><h3>Stock Movement History</h3><div id="inventoryHistoryTable"></div></div>
+      </section>
+
+      <section id="sellerOrders" class="section">
+        <div class="section-head"><div><p class="eyebrow">FULFILMENT PIPELINE</p><h2>Sub-Orders & Legacy Orders</h2></div></div>
+        <div class="panel">
+          <h3>Multi-Vendor Sub-Orders (PENDING → CONFIRMED → PROCESSING → PACKED → SHIPPED → DELIVERED)</h3>
+          <div id="sellerSubOrdersList"></div>
+        </div>
+        <div class="panel">
+          <h3>Order Items Summary (Privacy-Protected)</h3>
+          <div id="sellerOrderList"></div>
+        </div>
+        <div class="panel"><h3>Return Requests</h3><div id="sellerReturnsList"></div></div>
+      </section>
+
+      <section id="analytics" class="section">
+        <div class="section-head">
+          <div><p class="eyebrow">PERFORMANCE ANALYTICS</p><h2>Sales & Revenue Trends</h2></div>
+          <div style="display:flex;gap:8px;align-items:end">
+            <label style="margin:0">From<input id="anFrom" type="date"></label>
+            <label style="margin:0">To<input id="anTo" type="date"></label>
+            <button class="primary-btn btn-sm" onclick="loadSellerEnterprise()">Apply Range</button>
+          </div>
+        </div>
+        <div id="sellerReport" class="dashboard-grid"></div>
+        <div class="split">
+          <div class="panel"><h3>Daily Revenue Trend</h3><div id="sellerTrendChart"></div></div>
+          <div class="panel"><h3>Category-Wise Sales</h3><div id="sellerCatChart"></div></div>
+        </div>
+        <div class="split">
+          <div class="panel"><h3>Top-Selling Products</h3><div id="sellerTopTable"></div></div>
+          <div class="panel"><h3>Order Status Distribution</h3><div id="sellerStatusChart"></div></div>
+        </div>
+      </section>
+
+      <section id="reachMap" class="section">
+        <div class="section-head"><div><p class="eyebrow">REAL AGGREGATED LOCATION DATA</p><h2>Business Reach by Region</h2></div></div>
+        <div id="reachStats" class="dashboard-grid"></div>
+        <div class="split">
+          <div class="panel"><h3>Regional Sales by State</h3><div id="reachStateChart"></div></div>
+          <div class="panel"><h3>Orders & Sales by City</h3><div id="reachCityTable"></div></div>
+        </div>
+      </section>
+
+      <section id="feedback" class="section">
+        <div class="section-head"><div><p class="eyebrow">REVIEWS &amp; PAYOUTS</p><h2>Customer Feedback &amp; Settlements</h2></div></div>
+        <div class="split">
+          <div class="panel"><h3>Product Reviews &amp; Ratings</h3><div id="sellerReviewsList"></div></div>
+          <div class="panel"><h3>Seller Payouts</h3><div id="sellerPayoutsList"></div></div>
+        </div>
+      </section>
+
+      <section id="aiInsights" class="section">
+        <div class="section-head"><div><p class="eyebrow">APPLIED ML STUDIO · LIVE MYSQL DATA</p><h2>Demand Forecast, Price Advisor &amp; Sentiment</h2></div></div>
+        <div class="panel"><h3>Demand Forecast &amp; Restock Predictor (WMA + OLS Trend)</h3><div id="sellerForecastTable"></div></div>
+        <div class="split">
+          <div class="panel"><h3>Dynamic Price Advisor</h3><div id="sellerPriceAdvisorTable"></div></div>
+          <div class="panel"><h3>Customer Review Sentiment (NLP)</h3><div id="sellerSentimentBox"></div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div><strong>MivoraShop</strong><div style="font-size:12px;opacity:.8">Seller Studio · <a href="/about.html" style="color:var(--gold)">Crafted by Monika B.</a></div></div>
+    <div><a href="/">Home</a><a href="/customer.html">Customer</a><a href="/about.html">About</a><a href="/support.html">Support</a></div>
+    <span>© 2026 MivoraShop</span>
+  </footer>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script>
+    async function loadSellerEnterprise() {
+      const from = document.getElementById('anFrom')?.value || '';
+      const to = document.getElementById('anTo')?.value || '';
+      const qs = (from || to) ? `?from=${from}&to=${to}` : '';
+      try {
+        const [inv, hist, subs, rets, an, reach, fb, pays] = await Promise.all([
+          MV.req('/seller/inventory'),
+          MV.req('/seller/inventory/history'),
+          MV.req('/seller/suborders'),
+          MV.req('/seller/returns'),
+          MV.req('/seller/analytics' + qs),
+          MV.req('/seller/business-reach'),
+          MV.req('/seller/feedback'),
+          MV.req('/seller/payouts')
+        ]);
+
+        document.getElementById('inventoryStats').innerHTML = `
+          <div class="stat-card"><span>Total Units</span><h2>${inv.totalUnits}</h2></div>
+          <div class="stat-card"><span>Low-Stock Alerts</span><h2>${inv.lowStockCount}</h2></div>
+          <div class="stat-card"><span>Out-of-Stock</span><h2>${inv.outOfStockCount}</h2></div>
+          <div class="stat-card"><span>Pending Moderation</span><h2>${an.pendingProducts || 0}</h2></div>`;
+        document.getElementById('inventoryHistoryTable').innerHTML = MV.table(
+          ['Date', 'Product ID', 'Type', 'Delta', 'Before → After', 'Order', 'Note'],
+          (hist || []).slice(0, 30).map(h => [
+            new Date(h.createdAt).toLocaleString(), '#' + h.productId, MV.esc(h.changeType),
+            `<strong>${h.quantityDelta > 0 ? '+' : ''}${h.quantityDelta}</strong>`,
+            `${h.stockBefore} → ${h.stockAfter}`, MV.esc(h.referenceOrderNumber || '—'), MV.esc(h.note || '')
+          ]));
+
+        document.getElementById('sellerSubOrdersList').innerHTML = MV.table(
+          ['Sub-Order', 'Customer', 'Region', 'Subtotal', 'Commission', 'Earnings', 'Payment', 'Status', 'Action'],
+          (subs || []).map(so => [
+            `<strong>${MV.esc(so.subOrderNumber)}</strong>`,
+            MV.esc(so.customerName),
+            MV.esc([so.shippingCity, so.shippingState].filter(Boolean).join(', ') || 'Unspecified'),
+            MV.money(so.subtotalAmount), MV.money(so.commissionAmount), MV.money(so.sellerEarnings),
+            MV.badge(so.paymentStatus), MV.badge(so.status),
+            so.nextStatus && so.status !== 'PAYMENT_PENDING'
+              ? `<button class="primary-btn btn-sm" onclick="advSub(${so.subOrderId},'${so.nextStatus}')">Mark ${so.nextStatus}</button>`
+              : MV.esc(so.trackingNumber ? `Track: ${so.trackingNumber}` : '—')
+          ]));
+
+        document.getElementById('sellerReturnsList').innerHTML = MV.table(
+          ['Order', 'Reason', 'Refund', 'Status'],
+          (rets || []).map(r => [MV.esc(r.orderNumber), MV.esc(r.reason), MV.money(r.refundAmount), MV.badge(r.status)]));
+
+        document.getElementById('sellerTrendChart').innerHTML = MV.barChart(Object.entries(an.dailyTrend || {}));
+        document.getElementById('sellerCatChart').innerHTML = MV.barChart(Object.entries(an.categoryWiseSales || {}));
+        document.getElementById('sellerStatusChart').innerHTML = MV.barChart(Object.entries(an.orderStatusDistribution || {}), v => `${v} orders`);
+        document.getElementById('sellerTopTable').innerHTML = MV.table(
+          ['Product', 'Units Sold', 'Revenue'],
+          (an.topSelling || []).map(p => [MV.esc(p.productName), p.unitsSold, MV.money(p.revenue)]));
+
+        document.getElementById('reachStats').innerHTML = `
+          <div class="stat-card"><span>Orders Mapped</span><h2>${reach.totalReachOrders}</h2></div>
+          <div class="stat-card"><span>Cities Reached</span><h2>${reach.distinctCities}</h2></div>
+          <div class="stat-card"><span>States Reached</span><h2>${reach.distinctStates}</h2></div>
+          <div class="stat-card"><span>Seller Rating</span><h2>★ ${Number(fb.avgSellerRating || 0).toFixed(1)}</h2></div>`;
+        document.getElementById('reachStateChart').innerHTML = MV.barChart((reach.byState || []).map(s => [s.state, s.sales]));
+        document.getElementById('reachCityTable').innerHTML = MV.table(
+          ['City', 'State', 'Orders', 'Sales'],
+          (reach.byCity || []).map(c => [MV.esc(c.city), MV.esc(c.state), c.orders, MV.money(c.sales)]));
+
+        document.getElementById('sellerReviewsList').innerHTML = MV.table(
+          ['Customer', 'Rating', 'Comment', 'Verified'],
+          (fb.reviews || []).map(r => [MV.esc(r.customerName), '★ ' + r.rating, MV.esc(r.comment), r.verifiedPurchase ? MV.badge('APPROVED') : '—']));
+        document.getElementById('sellerPayoutsList').innerHTML = MV.table(
+          ['Date', 'Amount', 'Reference', 'Status'],
+          (pays || []).map(p => [new Date(p.createdAt).toLocaleDateString(), MV.money(p.amount), MV.esc(p.reference), MV.badge(p.status)]));
+
+        try {
+          const [fc, pa, sent] = await Promise.all([
+            MV.req('/seller/ai/demand-forecast'),
+            MV.req('/seller/ai/price-advisor'),
+            MV.req('/seller/ai/sentiment')
+          ]);
+          document.getElementById('sellerForecastTable').innerHTML = MV.table(
+            ['Product', 'Stock', 'Daily Demand', 'Next 7d', 'Next 30d', 'Days Left', 'Restock Qty', 'Risk', 'Confidence'],
+            (fc || []).map(f => [
+              MV.esc(f.productName), f.currentStock, f.predictedDailyDemand,
+              f.forecastNext7Days, f.forecastNext30Days, f.daysUntilStockout,
+              `<strong>${f.recommendedRestockQty}</strong>`, MV.badge(f.riskLevel), MV.esc(f.confidence)
+            ]));
+          document.getElementById('sellerPriceAdvisorTable').innerHTML = MV.table(
+            ['Product', 'Current', 'Cat. Median', 'Action', 'Suggested', 'Reason'],
+            (pa || []).map(x => [
+              MV.esc(x.productName), MV.money(x.currentPrice), MV.money(x.categoryMedianPrice),
+              MV.badge(x.action), `<strong>${MV.money(x.suggestedPrice)}</strong>`, MV.esc(x.reason)
+            ]));
+          const tot = Math.max(1, sent.totalReviews || 0);
+          document.getElementById('sellerSentimentBox').innerHTML = sent.totalReviews > 0
+            ? `<div><strong>Sentiment Index: ${sent.sentimentIndex}/100</strong> ${MV.badge(sent.overallLabel)}</div>
+               <div class="sentiment-bar">
+                 <div class="pos" style="width:${Math.round((sent.positiveCount/tot)*100)}%"></div>
+                 <div class="neu" style="width:${Math.round((sent.neutralCount/tot)*100)}%"></div>
+                 <div class="neg" style="width:${Math.round((sent.negativeCount/tot)*100)}%"></div>
+               </div>
+               <p class="muted">Positive: ${sent.positiveCount} · Neutral: ${sent.neutralCount} · Negative: ${sent.negativeCount}</p>
+               <p class="muted"><strong>Top Pros:</strong> ${MV.esc((sent.topPros || []).join(', ') || '—')}<br><strong>Top Cons:</strong> ${MV.esc((sent.topCons || []).join(', ') || '—')}</p>`
+            : '<p class="muted">No customer reviews yet for sentiment analysis.</p>';
+        } catch {}
+      } catch {}
+    }
+
+    async function advSub(id, status) {
+      let body = { status };
+      if (status === 'SHIPPED') {
+        const courierName = prompt('Courier name (optional):', 'BlueDart') || '';
+        const trackingNumber = prompt('Tracking number (optional):', '') || '';
+        body.courierName = courierName; body.trackingNumber = trackingNumber;
+      }
+      try {
+        await MV.req(`/seller/suborders/${id}/status`, { method: 'PUT', body: JSON.stringify(body) });
+        MV.toast(`Sub-order updated to ${status}`);
+        loadSellerEnterprise();
+      } catch (e) { MV.toast(e.message); }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('stockAdjustForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const v = Object.fromEntries(new FormData(e.target));
+        try {
+          await MV.req(`/seller/inventory/${v.productId}/adjust`, {
+            method: 'POST', body: JSON.stringify({ quantityDelta: Number(v.quantityDelta), changeType: v.changeType, note: v.note })
+          });
+          MV.toast('Inventory updated'); e.target.reset(); loadSellerEnterprise();
+        } catch (err) { MV.toast(err.message); }
+      });
+      document.getElementById('variantForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const v = Object.fromEntries(new FormData(e.target));
+        try {
+          await MV.req(`/seller/products/${v.productId}/variants`, { method: 'POST', body: JSON.stringify(v) });
+          MV.toast('Variant added'); e.target.reset();
+        } catch (err) { MV.toast(err.message); }
+      });
+      document.getElementById('galleryImageForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const v = Object.fromEntries(new FormData(e.target));
+        try {
+          await MV.req(`/seller/products/${v.productId}/images`, { method: 'POST', body: JSON.stringify(v) });
+          MV.toast('Gallery image added'); e.target.reset();
+        } catch (err) { MV.toast(err.message); }
+      });
+      document.getElementById('refreshSeller')?.addEventListener('click', loadSellerEnterprise);
+      setTimeout(loadSellerEnterprise, 600);
+    });
+  </script>
+</body>
+</html>

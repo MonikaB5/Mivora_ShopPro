@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MivoraShop | Spend Less. Shop Luxury. Live Better.</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-portal="home">
+  <!-- Two-Tier Amazon-Inspired Luxury Header -->
+  <header class="amz-header">
+    <div class="amz-nav-main">
+      <a class="amz-logo" href="/"><span class="brand-mark">M</span><span>Mivora<span>Shop</span></span></a>
+      <a class="amz-deliver" href="/customer.html#profile"><small>Deliver to</small><strong>India · Express</strong></a>
+      <form class="amz-search" onsubmit="return MV.submitHeaderSearch(event)">
+        <select id="hdrCatSelect" aria-label="Category"><option value="">All</option></select>
+        <input id="hdrSearchInput" type="search" placeholder="Search MivoraShop sarees, sneakers, watches, headphones…">
+        <button type="submit" aria-label="Search">⌕</button>
+      </form>
+      <div class="amz-links">
+        <button type="button" class="theme-toggle" onclick="MV.toggleTheme()" aria-label="Toggle color theme">☾ Dark</button>
+        <a class="amz-link" href="/customer.html"><small id="hdrGreeting">Hello, Sign in</small><strong>Account &amp; Lists</strong></a>
+        <a class="amz-link" href="/orders.html"><small>Returns</small><strong>&amp; Orders</strong></a>
+        <a class="amz-link" href="/wishlist.html"><small>Saved</small><strong>Wishlist</strong></a>
+        <a class="amz-cart-link" href="/checkout.html" onclick="return MV.openCartDrawer(event)">Cart <span id="cartCount" class="amz-cart-count">0</span></a>
+      </div>
+    </div>
+    <nav class="amz-nav-sub" aria-label="Departments">
+      <a href="/customer.html" class="active">All</a>
+      <a href="#deals">Today's Deals</a>
+      <a href="/customer.html?q=Saree">Sarees</a>
+      <a href="/customer.html?q=Shoes">Shoes</a>
+      <a href="/customer.html?q=Sneakers">Sneakers</a>
+      <a href="/customer.html?q=Shirt">Clothing</a>
+      <a href="/customer.html?q=Kurti">Kurtis</a>
+      <a href="/customer.html?q=Bag">Accessories</a>
+      <a href="/customer.html?q=Watch">Watches</a>
+      <a href="/customer.html?q=Headphones">Electronics</a>
+      <a href="/customer.html?q=Pen">Stationery</a>
+      <a href="/compare.html">Compare</a>
+      <a href="/seller.html">Sell on MivoraShop</a>
+      <a href="/admin.html">Admin Console</a>
+      <a href="/support.html">Support</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Promotional Hero Carousel -->
+    <section class="amz-carousel" aria-label="Featured promotions">
+      <div class="amz-slide amz-slide-1 active">
+        <div class="amz-slide-copy">
+          <p class="eyebrow">GRAND LUXURY MARKETPLACE · MULTI-VENDOR</p>
+          <h1>Curated style,<br><em>delivered nationwide.</em></h1>
+          <p>Shop silk sarees, handcrafted leather goods, sneakers, audio tech, and executive essentials from 13+ verified independent sellers.</p>
+          <div class="hero-actions">
+            <a class="gold-btn" href="/customer.html">Shop All Deals</a>
+            <a class="secondary-btn" href="/seller.html" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Sell on MivoraShop</a>
+          </div>
+        </div>
+        <img class="amz-slide-img" src="/images/products/womens-designer-saree.jpg" alt="Women's Designer Saree" onerror="this.src='/product-placeholder.svg'">
+      </div>
+      <div class="amz-slide amz-slide-2">
+        <div class="amz-slide-copy">
+          <p class="eyebrow">UP TO 30% OFF · FOOTWEAR &amp; APPAREL</p>
+          <h1>Step into<br><em>effortless comfort.</em></h1>
+          <p>Discover full-grain casual sneakers, performance running shoes, tailored Egyptian cotton shirts, and festive embroidered kurtis.</p>
+          <div class="hero-actions">
+            <a class="gold-btn" href="/customer.html?q=Shoes">Shop Footwear</a>
+            <a class="secondary-btn" href="/customer.html?discounted=true" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">View Discounts</a>
+          </div>
+        </div>
+        <img class="amz-slide-img" src="/images/products/mens-casual-sneakers.jpg" alt="Men's Casual Sneakers" onerror="this.src='/product-placeholder.svg'">
+      </div>
+      <div class="amz-slide amz-slide-3">
+        <div class="amz-slide-copy">
+          <p class="eyebrow">SECURE DYNAMIC UPI QR · VERIFIED PAYMENTS</p>
+          <h1>Signature timepieces<br><em>&amp; acoustic tech.</em></h1>
+          <p>Checkout safely with Dynamic per-order UPI QR codes, Official Merchant QR, Cash on Delivery, or Sandbox Gateway verification.</p>
+          <div class="hero-actions">
+            <a class="gold-btn" href="/customer.html?q=Headphones">Explore Tech</a>
+            <a class="secondary-btn" href="/customer.html?q=Watch" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Explore Watches</a>
+          </div>
+        </div>
+        <img class="amz-slide-img" src="/images/products/analog-wrist-watch.jpg" alt="Analog Wrist Watch" onerror="this.src='/product-placeholder.svg'">
+      </div>
+      <button type="button" class="amz-carousel-btn amz-prev" onclick="slideStep(-1)" aria-label="Previous slide">‹</button>
+      <button type="button" class="amz-carousel-btn amz-next" onclick="slideStep(1)" aria-label="Next slide">›</button>
+      <div class="amz-dots">
+        <button type="button" class="amz-dot active" onclick="goSlide(0)" aria-label="Slide 1"></button>
+        <button type="button" class="amz-dot" onclick="goSlide(1)" aria-label="Slide 2"></button>
+        <button type="button" class="amz-dot" onclick="goSlide(2)" aria-label="Slide 3"></button>
+      </div>
+    </section>
+
+    <!-- Amazon-style Overlapping 4-Card Bento Discovery Grid -->
+    <div class="amz-bento-wrap">
+      <div class="amz-bento">
+        <div class="amz-card">
+          <h3>Top Deals for You</h3>
+          <div id="bentoDeals" class="amz-quad"><p class="muted">Loading…</p></div>
+          <a class="amz-card-link" href="/customer.html?discounted=true">See all deals →</a>
+        </div>
+        <div class="amz-card">
+          <h3>Trending Now</h3>
+          <div id="bentoTrending" class="amz-quad"><p class="muted">Loading…</p></div>
+          <a class="amz-card-link" href="/customer.html?sort=popular">Explore trending →</a>
+        </div>
+        <div class="amz-card">
+          <h3>Curated Essentials</h3>
+          <div id="bentoLatest" class="amz-quad"><p class="muted">Loading…</p></div>
+          <a class="amz-card-link" href="/customer.html">Browse full catalog →</a>
+        </div>
+        <div class="amz-card" id="bentoAccountCard">
+          <h3>Sign in for the best experience</h3>
+          <p class="muted" style="margin:0 0 14px">Access your saved wishlist, multi-vendor cart, order tracking, invoices, and instant buy-now checkout.</p>
+          <a class="gold-btn full" href="/customer.html">Sign in / Register</a>
+          <hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+          <div style="display:grid;gap:8px">
+            <a class="secondary-btn full" href="/seller.html">Seller Studio</a>
+            <a class="secondary-btn full" href="/admin.html">Admin Console</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section" style="padding-top:28px">
+      <!-- Horizontal Today's Deals Shelf -->
+      <section id="deals" class="amz-shelf">
+        <div class="section-head" style="margin-bottom:14px">
+          <div><p class="eyebrow">LIMITED-TIME OFFERS</p><h2 style="margin:0;font-size:24px">Today's Deals</h2></div>
+          <a class="amz-card-link" style="margin:0" href="/customer.html?discounted=true">See all offers →</a>
+        </div>
+        <div id="dealsShelf" class="amz-shelf-row"><p class="muted">Loading deals…</p></div>
+      </section>
+
+      <!-- Full Live Featured Products Grid -->
+      <section class="amz-shelf">
+        <div class="section-head" style="margin-bottom:14px">
+          <div><p class="eyebrow">FROM ALL APPROVED SELLERS</p><h2 style="margin:0;font-size:24px">Best Sellers &amp; Featured Finds</h2></div>
+          <a class="amz-card-link" style="margin:0" href="/customer.html">Explore all products →</a>
+        </div>
+        <div id="homeFeaturedGrid" class="product-grid"><p class="muted">Loading products…</p></div>
+      </section>
+
+      <!-- Quick Sign-in Panel (Preserves #homeLoginForm compatibility) -->
+      <section class="panel">
+        <div class="section-head" style="margin-bottom:12px">
+          <div><p class="eyebrow">QUICK SIGN IN</p><h3 style="margin:0;font-size:20px">Already have a MivoraShop account?</h3></div>
+          <a class="text-btn" href="/forgot-password.html">Forgot password?</a>
+        </div>
+        <form id="homeLoginForm" class="inline-form">
+          <label>Email<input name="email" type="email" required autocomplete="username" placeholder="you@example.com"></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password" placeholder="Enter your password"></label>
+          <button class="primary-btn">Sign in</button>
+        </form>
+        <p id="homeMessage" class="message" role="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script src="/ai-widget.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script>
+    let slideIdx = 0;
+    function goSlide(i) {
+      const slides = document.querySelectorAll('.amz-slide');
+      const dots = document.querySelectorAll('.amz-dot');
+      slideIdx = (i + slides.length) % slides.length;
+      slides.forEach((s, idx) => s.classList.toggle('active', idx === slideIdx));
+      dots.forEach((d, idx) => d.classList.toggle('active', idx === slideIdx));
+    }
+    function slideStep(delta) { goSlide(slideIdx + delta); }
+    setInterval(() => slideStep(1), 6500);
+
+    function quadHtml(items) {
+      return (items || []).slice(0, 4).map(p => `
+        <a href="/product.html?id=${p.id}">
+          <img src="${MV.esc(p.imageUrl || '/product-placeholder.svg')}" alt="${MV.esc(p.name)}" onerror="this.onerror=null;this.src='/product-placeholder.svg'">
+          <span>${MV.esc(p.name)}</span>
+        </a>`).join('') || '<p class="muted">No items yet.</p>';
+    }
+
+    function dealHtml(items) {
+      return (items || []).map(p => {
+        const disc = Number(p.discountPercentage || 0);
+        const hasOld = p.originalPrice && Number(p.originalPrice) > Number(p.price);
+        return `
+        <article class="amz-deal-card">
+          <a href="/product.html?id=${p.id}"><img src="${MV.esc(p.imageUrl || '/product-placeholder.svg')}" alt="${MV.esc(p.name)}" loading="lazy" onerror="this.onerror=null;this.src='/product-placeholder.svg'"></a>
+          <div>
+            ${disc > 0 ? `<span class="amz-deal-badge">Up to ${disc.toFixed(0)}% off</span><span class="amz-deal-tag">Deal</span>` : '<span class="amz-deal-badge" style="background:var(--emerald)">Featured</span>'}
+          </div>
+          <a class="amz-deal-title" href="/product.html?id=${p.id}">${MV.esc(p.name)}</a>
+          <div class="price-row" style="margin:2px 0">
+            <span class="price" style="font-size:17px">${MV.money(p.price)}</span>
+            ${hasOld ? `<span class="old-price">${MV.money(p.originalPrice)}</span>` : ''}
+          </div>
+          <div class="muted" style="font-size:12px;margin-bottom:8px">${MV.esc(p.shopName || p.sellerName || '')}</div>
+          <div class="action-group" style="margin-top:auto">
+            <button type="button" class="primary-btn btn-sm" style="flex:1" onclick="MV.quickCart(${p.id})">Add to Cart</button>
+            <a class="gold-btn btn-sm" href="/checkout.html?buyNow=${p.id}&qty=1">Buy</a>
+          </div>
+        </article>`;
+      }).join('') || '<p class="muted">No deals available right now.</p>';
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      document.getElementById('siteFooter').innerHTML = MV.footer();
+      MV.populateHeaderCategories();
+      try {
+        const me = await MV.req('/auth/me');
+        document.getElementById('hdrGreeting').textContent = `Hello, ${me.fullName.split(' ')[0]}`;
+        document.getElementById('bentoAccountCard').innerHTML = `
+          <h3>Welcome back, ${MV.esc(me.fullName.split(' ')[0])}</h3>
+          <p class="muted" style="margin:0 0 14px">Role: <strong>${MV.esc(me.role)}</strong> · Ready to continue where you left off?</p>
+          <a class="gold-btn full" href="/${me.role.toLowerCase()}.html">Open ${MV.esc(me.role)} Portal</a>
+          <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+          <div style="display:grid;gap:8px">
+            <a class="secondary-btn full" href="/orders.html">Your Orders &amp; Tracking</a>
+            <a class="secondary-btn full" href="/wishlist.html">Your Wishlist</a>
+          </div>`;
+      } catch {}
+
+      try {
+        const data = await MV.req('/catalog/home-sections');
+        const deals = (data.discounted && data.discounted.length) ? data.discounted : (data.latest || []);
+        const trending = (data.trending && data.trending.length) ? data.trending : (data.latest || []);
+        const latest = data.latest || [];
+        const featured = (data.featured && data.featured.length) ? data.featured : latest;
+
+        document.getElementById('bentoDeals').innerHTML = quadHtml(deals);
+        document.getElementById('bentoTrending').innerHTML = quadHtml(trending);
+        document.getElementById('bentoLatest').innerHTML = quadHtml(latest.slice(4).length >= 4 ? latest.slice(4) : latest);
+        document.getElementById('dealsShelf').innerHTML = dealHtml(deals);
+        document.getElementById('homeFeaturedGrid').innerHTML = featured.slice(0, 8).map(p => MV.productCard(p, true)).join('');
+      } catch (e) {
+        document.getElementById('homeFeaturedGrid').innerHTML = `<p class="muted">Unable to load products right now.</p>`;
+      }
+      MV.refreshHeaderCounts();
+    });
+  </script>
+</body>
+</html>

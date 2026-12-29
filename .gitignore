@@ -1,0 +1,13 @@
+target/
+bin/
+uploads/
+.classpath
+.project
+.settings/
+*.log
+*.bak
+.env
+application-local.properties
+.idea/
+.vscode/
+.DS_Store

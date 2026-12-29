@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wishlist | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main class="section">
+    <div class="section-head">
+      <div><p class="eyebrow">SAVED ITEMS</p><h2>My Persistent Wishlist</h2></div>
+      <a class="secondary-btn btn-sm" href="/customer.html">← Browse More</a>
+    </div>
+    <div id="wishlistGrid" class="product-grid"><p class="muted">Loading wishlist…</p></div>
+    <section class="panel" style="margin-top:32px">
+      <h3>My Price-Drop & Back-in-Stock Alerts</h3>
+      <div id="alertsList"><p class="muted">Loading alerts…</p></div>
+    </section>
+  </main>
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script>
+    document.getElementById('siteHeader').innerHTML = MV.customerHeader('wishlist');
+    document.getElementById('siteFooter').innerHTML = MV.footer();
+
+    async function load() {
+      try {
+        const [items, alerts] = await Promise.all([MV.req('/wishlist'), MV.req('/customer/alerts')]);
+        const grid = document.getElementById('wishlistGrid');
+        if (!items.length) {
+          grid.innerHTML = '<div class="panel empty-state" style="grid-column:1/-1"><h3>Your wishlist is empty</h3><p>Tap the heart icon on any product to save it here permanently.</p><a class="primary-btn" href="/customer.html">Explore Products</a></div>';
+        } else {
+          grid.innerHTML = items.map(wi => {
+            const p = wi.product;
+            return `<article class="product">
+              <a class="product-img-wrap" href="/product.html?id=${p.id}"><img src="${MV.esc(p.imageUrl || '/product-placeholder.svg')}" alt="${MV.esc(p.name)}"></a>
+              <div class="product-info">
+                <p class="eyebrow">${MV.esc(p.brand || p.shopName || 'MIVORASHOP')}</p>
+                <h3><a href="/product.html?id=${p.id}">${MV.esc(p.name)}</a></h3>
+                <div class="price">${MV.money(p.price)}</div>
+                <p>${wi.available ? '<span class="status status-active">Available</span>' : '<span class="status status-out">Out of Stock</span>'}</p>
+                <div class="action-group">
+                  <button class="primary-btn" onclick="moveCart(${p.id})" ${wi.available?'':'disabled'}>Move to Cart</button>
+                  <button class="danger-btn btn-sm" onclick="rm(${p.id})">Remove</button>
+                </div>
+              </div>
+            </article>`;
+          }).join('');
+        }
+        document.getElementById('alertsList').innerHTML = alerts.length ? MV.table(
+          ['Product ID', 'Type', 'Target Price', 'Status'],
+          alerts.map(a => [`<a href="/product.html?id=${a.productId}">#${a.productId}</a>`, MV.esc(a.alertType), a.targetPrice ? MV.money(a.targetPrice) : '—', MV.badge(a.triggered ? 'TRIGGERED' : 'ACTIVE')]))
+          : '<p class="muted">No active alerts. Visit any product page to set a price-drop or back-in-stock alert.</p>';
+      } catch (e) {
+        if (e.status === 401) location.assign('/customer.html');
+        else MV.toast(e.message);
+      }
+      MV.refreshHeaderCounts();
+    }
+    async function moveCart(id) { try { await MV.req(`/wishlist/${id}/move-to-cart`, { method: 'POST' }); MV.toast('Moved to cart'); load(); } catch (e) { MV.toast(e.message); } }
+    async function rm(id) { await MV.req(`/wishlist/${id}`, { method: 'DELETE' }); MV.toast('Removed from wishlist'); load(); }
+    load();
+  </script>
+</body>
+</html>

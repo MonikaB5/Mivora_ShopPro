@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About & Developer Credits | MivoraShop</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="siteHeader"></div>
+  <main>
+    <section class="hero portal-hero">
+      <div class="hero-copy">
+        <p class="eyebrow">DEVELOPER CREDITS & ARCHITECTURE</p>
+        <h1>Crafted by <em>Monika B.</em></h1>
+        <p>Full-stack multi-vendor e-commerce platform built with Java, Spring Boot, Hibernate/JPA, MySQL, REST APIs, and applied Java ML/NLP analytics.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="split">
+        <div class="panel">
+          <p class="eyebrow">PROJECT OVERVIEW</p>
+          <h2>About MivoraShop</h2>
+          <p class="muted" style="font-size:15px">MivoraShop is a complete multi-vendor e-commerce marketplace featuring separate, role-protected portals for <strong>Customers</strong>, <strong>Sellers</strong>, and <strong>Administrators</strong>.</p>
+          <p class="muted" style="font-size:15px">The platform supports product discovery, category-specific specifications (Sarees, Shoes, Clothing, Electronics, Accessories, Grocery, Home &amp; Kitchen, Stationery, Personal Care), persistent wishlists, multi-vendor cart &amp; sub-order splitting, coupons, returns &amp; refunds, printable invoices, inventory ledgers, seller analytics &amp; regional reach, and dual-mode verified UPI QR payments.</p>
+          <div class="callout" style="margin-top:18px">
+            <strong>GitHub Repository:</strong> <a href="https://github.com/MonikaB5/Mivora_ShopPro" target="_blank" rel="noopener noreferrer">github.com/MonikaB5/Mivora_ShopPro</a>
+          </div>
+        </div>
+
+        <div class="panel">
+          <p class="eyebrow">DEVELOPER PROFILE</p>
+          <h2>Monika B.</h2>
+          <p class="muted"><strong>Role:</strong> Full-Stack Java Developer (Individual Project Owner)</p>
+          <h4>Individual Contributions</h4>
+          <ul class="muted" style="line-height:1.9;padding-left:18px">
+            <li>Designed the MivoraShop concept, luxury Emerald &amp; Gold brand identity, and multi-portal user flows</li>
+            <li>Built core customer, seller, and admin portal workflows and MySQL database setup</li>
+            <li>Defined marketplace requirements including seller approval lifecycle, commission rules, and UPI QR payment verification</li>
+            <li>Performed manual QA across customer registration, seller onboarding, and admin governance</li>
+          </ul>
+          <p class="muted" style="font-size:12.5px;margin-top:12px"><em>Development note:</em> Enterprise extensions, automated tests, and motion-design polish were developed iteratively on top of the preserved MivoraShop codebase.</p>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:18px">
+        <p class="eyebrow">TECHNOLOGY STACK</p>
+        <h2>Technologies Used</h2>
+        <div class="dashboard-grid">
+          <div class="stat-card"><span>Backend</span><h2 style="font-size:20px">Java 21 · Spring Boot 3.5.7</h2></div>
+          <div class="stat-card"><span>Data &amp; ORM</span><h2 style="font-size:20px">Hibernate 6 · Spring Data JPA</h2></div>
+          <div class="stat-card"><span>Database</span><h2 style="font-size:20px">MySQL 8 · H2 (Tests)</h2></div>
+          <div class="stat-card"><span>Frontend</span><h2 style="font-size:20px">HTML5 · CSS3 · Vanilla JS</h2></div>
+          <div class="stat-card"><span>Security</span><h2 style="font-size:20px">BCrypt · RBAC · HMAC-SHA256</h2></div>
+          <div class="stat-card"><span>Testing</span><h2 style="font-size:20px">JUnit 5 · MockMvc · AssertJ</h2></div>
+          <div class="stat-card"><span>Payments</span><h2 style="font-size:20px">Dynamic UPI QR · Webhook</h2></div>
+          <div class="stat-card"><span>Build &amp; IDE</span><h2 style="font-size:20px">Maven · Eclipse · VS Code</h2></div>
+          <div class="stat-card"><span>Applied ML &amp; NLP</span><h2 style="font-size:18px">TF-IDF · OLS Forecast · Z-Score · RFM · Sentiment</h2></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <p class="eyebrow">SYSTEM ARCHITECTURE</p>
+        <h2>Layered Architecture &amp; Development Journey</h2>
+        <div class="checkout-stepper" style="max-width:960px;margin-top:18px">
+          <div class="step-node done"><div class="step-circle">1</div>UI Portals<div class="muted">Customer · Seller · Admin</div></div>
+          <div class="step-node done"><div class="step-circle">2</div>REST Controllers<div class="muted">Validation &amp; RBAC</div></div>
+          <div class="step-node done"><div class="step-circle">3</div>Service Layer<div class="muted">Payments · Audit · Stock</div></div>
+          <div class="step-node done"><div class="step-circle">4</div>JPA → MySQL 8<div class="muted">32 Relational Tables</div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="siteFooter"></div>
+  <div id="toast" role="status"></div>
+  <script src="/shared.js"></script>
+  <script>
+    document.getElementById('siteHeader').innerHTML = MV.customerHeader('about');
+    document.getElementById('siteFooter').innerHTML = MV.footer();
+    MV.refreshHeaderCounts();
+  </script>
+</body>
+</html>
