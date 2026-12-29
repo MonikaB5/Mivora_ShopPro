@@ -1,0 +1,36 @@
+# Render Blueprint for MivoraShop (Full-Stack Java 21 + Spring Boot + Static Frontend)
+# Deploy from: https://dashboard.render.com/blueprints
+# Note: Render hosts the app container; use an external MySQL 8 database
+# (e.g. Aiven for MySQL, TiDB Cloud Serverless, or Railway MySQL) for DB_URL/DB_USER/DB_PASS.
+
+services:
+  - type: web
+    name: mivorashop
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: APP_ADMIN_EMAIL
+        sync: false
+      - key: APP_ADMIN_PASSWORD
+        sync: false
+      - key: APP_JWT_SECRET
+        generateValue: true
+      - key: APP_WEBHOOK_SECRET
+        generateValue: true
+      - key: MARKETPLACE_COMMISSION_RATE
+        value: "5"
+      - key: APP_PAYMENT_SANDBOX_ENABLED
+        value: "false"
+      - key: APP_SAMPLE_DATA_ENABLED
+        value: "true"
+      - key: APP_EXPOSE_DEV_RESET_TOKEN
+        value: "false"
